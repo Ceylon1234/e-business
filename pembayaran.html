@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Checkout &amp; Pembayaran O2O — iStore Borneo</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="css/istore-theme.css" rel="stylesheet" />
+</head>
+<body>
+  <div id="istoreNavbar"></div>
+
+  <section class="py-4 text-white" style="background:linear-gradient(135deg,#11161D,#1C222B);">
+    <div class="container">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-50 mb-1">
+            Transparansi Biaya • PPN &amp; Asuransi DOA Gratis
+          </span>
+          <h1 class="h3 fw-bold mb-0">Transaksi &amp; Checkout Resmi iStore Borneo</h1>
+        </div>
+        <a href="katalog.html" class="btn btn-sm btn-outline-light rounded-3">← Tambah Produk Lain</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="py-4">
+    <div class="container">
+      <!-- FOMO Warning Banner on Checkout if cart has FOMO SKU and mitigation active -->
+      <div id="checkoutFomoAlert" class="fomo-banner p-3 px-4 mb-4 d-none">
+        <strong>🛡 Validasi Mitigasi FOMO OCTAVE Allegro Aktif:</strong>
+        <span id="checkoutFomoMsg"></span>
+      </div>
+
+      <div class="row g-4">
+        <!-- LEFT COLUMN: CART + CUSTOMER PROFILE + O2O DELIVERY + PAYMENT -->
+        <div class="col-lg-7">
+          <!-- Cart Items Card -->
+          <div class="panel-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="fw-bold mb-0">1. Keranjang Pesanan</h5>
+              <button type="button" class="btn btn-sm btn-outline-danger rounded-3" id="clearCartBtn">Kosongkan</button>
+            </div>
+            <div id="cartItemsList"></div>
+          </div>
+
+          <!-- Customer Data & O2O Form -->
+          <form id="checkoutForm">
+            <div class="panel-card p-4 mb-4">
+              <h5 class="fw-bold mb-1">2. Data Pembeli &amp; Profil CRM</h5>
+              <p class="small text-muted mb-3">
+                Data ini digunakan untuk pencetakan Nota Digital Resmi bergaransi CEIR dan analitik layanan pelanggan iStore Borneo.
+              </p>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Nama Lengkap Pembeli *</label>
+                  <input type="text" id="custName" class="form-control" placeholder="Contoh: Muhammad Rizky Pratama" required />
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label small fw-semibold">Jenis Kelamin *</label>
+                  <select id="custGender" class="form-select" required>
+                    <option value="Pria">Pria</option>
+                    <option value="Wanita">Wanita</option>
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label small fw-semibold">Usia (Thn) *</label>
+                  <input type="number" id="custAge" class="form-control" min="18" max="75" value="27" required />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Pekerjaan / Okupasi *</label>
+                  <select id="custOccupation" class="form-select" required>
+                    <option value="Kreatif & Hiburan">Kreatif &amp; Hiburan</option>
+                    <option value="Korporat & IT">Korporat &amp; IT</option>
+                    <option value="Akademisi / Mahasiswa & Umum">Akademisi / Mahasiswa &amp; Umum</option>
+                    <option value="Pengusaha & Investor">Pengusaha &amp; Investor</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Kota Domisili *</label>
+                  <input type="text" id="custCity" class="form-control" list="citySuggestions" value="Banjarmasin" required />
+                  <datalist id="citySuggestions">
+                    <option value="Banjarmasin"></option>
+                    <option value="Banjarbaru"></option>
+                    <option value="Jakarta Selatan"></option>
+                    <option value="Jakarta Pusat"></option>
+                    <option value="Depok"></option>
+                    <option value="Tangerang"></option>
+                    <option value="Bandung"></option>
+                    <option value="Surabaya"></option>
+                    <option value="Balikpapan"></option>
+                    <option value="Yogyakarta"></option>
+                  </datalist>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">No. WhatsApp (Nota &amp; Tracking) *</label>
+                  <input type="text" id="custPhone" class="form-control" placeholder="0812xxxxxxxx" value="081251208899" required />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Email (Opsional)</label>
+                  <input type="email" id="custEmail" class="form-control" placeholder="nama@email.id" />
+                </div>
+                <div class="col-12" id="addressFieldWrap">
+                  <label class="form-label small fw-semibold">Alamat Lengkap Pengiriman / Catatan Pick-up</label>
+                  <textarea id="custAddress" class="form-control" rows="2" placeholder="Jl. A. Yani Km 4,5, Banjarmasin (atau alamat tujuan kurir asuransi GPS)"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- O2O Delivery Choice -->
+            <div class="panel-card p-4 mb-4">
+              <h5 class="fw-bold mb-3">3. Pilihan Pengiriman O2O</h5>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="checkout-option-card selected w-100 d-block" data-delivery="Pick-up Gerai Banjarmasin">
+                    <input type="radio" name="deliveryMethod" value="Pick-up Gerai Banjarmasin" checked class="form-check-input me-2" />
+                    <span class="fw-bold">Pick-up Gerai Banjarmasin</span>
+                    <div class="small text-muted mt-1">
+                      Ambil langsung di HQ Jl. A. Yani Km. 4,5. Cek segel &amp; verifikasi CEIR bersama staf Sinta/Aldi.
+                    </div>
+                    <span class="badge text-bg-success mt-2">GRATIS • Siap 30 Menit</span>
+                  </label>
+                </div>
+                <div class="col-md-6">
+                  <label class="checkout-option-card w-100 d-block" data-delivery="Kurir Asuransi GPS">
+                    <input type="radio" name="deliveryMethod" value="Kurir Asuransi GPS" class="form-check-input me-2" />
+                    <span class="fw-bold">Kurir Asuransi + Pelacakan GPS</span>
+                    <div class="small text-muted mt-1">
+                      Pengemasan premium anti-benturan, asuransi penuh 100%, &amp; tautan pelacakan GPS real-time.
+                    </div>
+                    <span class="badge text-bg-primary mt-2">GRATIS ASURANSI &amp; DOA</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Payment Method -->
+            <div class="panel-card p-4 mb-4">
+              <h5 class="fw-bold mb-3">4. Metode Pembayaran Resmi</h5>
+              <div class="row g-3">
+                <div class="col-md-4">
+                  <label class="checkout-option-card selected w-100 d-block" data-pay="Virtual Account (VA)">
+                    <input type="radio" name="paymentMethod" value="Virtual Account (VA)" checked class="form-check-input me-2" />
+                    <span class="fw-bold small">Virtual Account (VA)</span>
+                    <div class="text-muted mt-1" style="font-size:0.75rem;">BCA, Mandiri, BNI, BRI — verifikasi otomatis.</div>
+                  </label>
+                </div>
+                <div class="col-md-4">
+                  <label class="checkout-option-card w-100 d-block" data-pay="QRIS">
+                    <input type="radio" name="paymentMethod" value="QRIS" class="form-check-input me-2" />
+                    <span class="fw-bold small">QRIS Nasional</span>
+                    <div class="text-muted mt-1" style="font-size:0.75rem;">Bayar instan dari semua m-Banking &amp; e-Wallet.</div>
+                  </label>
+                </div>
+                <div class="col-md-4">
+                  <label class="checkout-option-card w-100 d-block" data-pay="Cicilan 0% (12 Bln)">
+                    <input type="radio" name="paymentMethod" value="Cicilan 0% (12 Bln)" class="form-check-input me-2" />
+                    <span class="fw-bold small">Cicilan 0% (12 Bln)</span>
+                    <div class="text-muted mt-1" style="font-size:0.75rem;">Tanpa kartu kredit &amp; mitra perbankan resmi.</div>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- RIGHT COLUMN: TRANSPARENT SUMMARY + "SERING DIBELI BERSAMA" CROSS-SELL -->
+        <div class="col-lg-5">
+          <!-- Cross-Sell Reference Block (Sub-bab 4.3) -->
+          <div class="panel-card p-4 mb-4" style="border-color:#BFDBFE;background:linear-gradient(180deg,#EFF6FF 0%,#FFFFFF 35%);">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge text-bg-primary">Referensi Pembelian • Market Basket Analysis</span>
+              <span class="small fw-bold text-success">Diskon Bundling 6%–9%</span>
+            </div>
+            <h6 class="fw-bold mb-1">Sering Dibeli Bersama</h6>
+            <p class="small text-muted mb-3">
+              <strong>71% pembeli Seri Pro</strong> menambahkan Paket Proteksi MagSafe atau Adaptor 20W Original agar langsung terlindungi sejak hari pertama.
+            </p>
+            <div id="crossSellList" class="d-flex flex-column gap-2"></div>
+          </div>
+
+          <!-- Transparent Price Summary -->
+          <div class="panel-card p-4 position-sticky" style="top:84px;">
+            <h5 class="fw-bold mb-3">Ringkasan Biaya Transparan</h5>
+
+            <!-- Voucher Input -->
+            <div class="input-group input-group-sm mb-3">
+              <input type="text" id="voucherInput" class="form-control" placeholder="Kode voucher (contoh: BORNEO10)" />
+              <button type="button" class="btn btn-outline-primary fw-semibold" id="applyVoucherBtn">Terapkan</button>
+            </div>
+            <div id="voucherStatus" class="small mb-3"></div>
+
+            <div class="d-flex flex-column gap-2 small border-bottom pb-3 mb-3" id="priceBreakdown"></div>
+
+            <div class="d-flex justify-content-between align-items-baseline mb-1">
+              <span class="fw-bold">Total Pembayaran</span>
+              <span class="fs-4 fw-bold text-primary" id="grandTotalEl">Rp 0</span>
+            </div>
+            <div class="small text-muted text-end mb-3" id="installmentPreview"></div>
+
+            <div class="d-grid gap-2">
+              <button type="button" id="payNowBtn" class="btn btn-accent btn-lg fs-6 py-2">
+                Bayar &amp; Terbitkan Nota Digital Resmi
+              </button>
+              <a href="katalog.html" class="btn btn-outline-slate btn-sm">Lanjut Belanja</a>
+            </div>
+            <div class="small text-muted text-center mt-3" style="font-size:0.74rem;">
+              ✓ IMEI CEIR Kemenperin otomatis tercetak di Nota Digital • ✓ Garansi Penggantian DOA Instan
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="istoreFooter"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/seed-data.js"></script>
+  <script src="js/istore-db.js"></script>
+  <script src="js/istore-ui.js"></script>
+  <script>
+    let appliedVoucher = "";
+
+    function renderCheckout() {
+      const totals = iStoreDB.calculateCartTotals(appliedVoucher);
+      const cart = totals.cart;
+      const listEl = document.getElementById("cartItemsList");
+      const fomoCfg = iStoreDB.getFomoConfig();
+
+      // Check FOMO notice for cart items
+      const fomoInCart = cart.find((c) => c.category === "iphone" && iStoreDB.isFomoMitigationActiveFor(c.id));
+      const fomoAlertEl = document.getElementById("checkoutFomoAlert");
+      if (fomoInCart) {
+        fomoAlertEl.classList.remove("d-none");
+        document.getElementById("checkoutFomoMsg").innerHTML =
+          ` Pembelian <strong>${fomoInCart.name}</strong> dibatasi maksimal <strong>${fomoCfg.maxUnitPerAccount} unit per akun</strong> untuk mencegah stockout. Alternatif serupa (iPhone 16 Pro / iPhone 15 Bundling -8%) tersedia di katalog.`;
+      } else {
+        fomoAlertEl.classList.add("d-none");
+      }
+
+      if (cart.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-4">
+            <div class="fw-bold mb-1">Keranjang belanja masih kosong</div>
+            <p class="small text-muted mb-3">Pilih salah satu dari 10 lini iPhone resmi iStore Borneo untuk memulai transaksi.</p>
+            <a href="katalog.html" class="btn btn-sm btn-accent px-4">Buka Katalog 10 iPhone</a>
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = cart
+          .map(
+            (item, idx) => `
+            <div class="d-flex align-items-center gap-3 py-3 ${idx < cart.length - 1 ? "border-bottom" : ""}">
+              <div class="bg-white border rounded-3 p-1 d-flex align-items-center justify-content-center flex-shrink-0" style="width:66px;height:66px;">
+                <img src="${item.image}" alt="${item.name}" style="max-width:100%;max-height:100%;object-fit:contain;" />
+              </div>
+              <div class="flex-grow-1" style="min-width:0;">
+                <div class="fw-bold small">${item.name}</div>
+                <div class="text-muted" style="font-size:0.78rem;">Varian: ${item.color} • ${item.category === "iphone" ? "Unit Resmi CEIR" : "Aksesoris Bundling"}</div>
+                <div class="fw-semibold text-primary small mt-1">${iStoreDB.formatRupiah(item.price)}</div>
+              </div>
+              <div class="d-flex align-items-center gap-1">
+                <button type="button" class="btn btn-sm btn-outline-secondary px-2" onclick="changeQty(${idx}, -1)">−</button>
+                <span class="px-2 fw-bold small">${item.qty}</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary px-2" onclick="changeQty(${idx}, 1)">+</button>
+              </div>
+              <button type="button" class="btn btn-sm btn-link text-danger text-decoration-none" onclick="removeItem(${idx})">Hapus</button>
+            </div>`
+          )
+          .join("");
+      }
+
+      // Render Cross-Sell "Sering Dibeli Bersama"
+      const accessories = iStoreDB.getAccessories();
+      const cartIds = new Set(cart.map((c) => c.id));
+      document.getElementById("crossSellList").innerHTML = accessories
+        .map((a) => {
+          const added = cartIds.has(a.id);
+          return `
+            <div class="bg-white border rounded-3 p-2 px-3 d-flex align-items-center gap-3">
+              <img src="${a.image}" alt="${a.name}" style="width:52px;height:52px;object-fit:contain;" />
+              <div class="flex-grow-1" style="min-width:0;">
+                <div class="fw-bold small">${a.name}</div>
+                <div class="text-muted" style="font-size:0.73rem;">${a.bundleStat}</div>
+                <div class="fw-bold text-dark small">${iStoreDB.formatRupiah(a.price)}</div>
+              </div>
+              <button type="button" class="btn btn-sm ${added ? "btn-success" : "btn-outline-primary"} fw-semibold flex-shrink-0"
+                      onclick="addCrossSell('${a.id}')">
+                ${added ? "✓ Ditambahkan" : "+ Tambah ke Pesanan"}
+              </button>
+            </div>
+          `;
+        })
+        .join("");
+
+      // Render Transparent Breakdown
+      document.getElementById("priceBreakdown").innerHTML = `
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">Subtotal Produk (${cart.reduce((s, c) => s + c.qty, 0)} item)</span>
+          <span class="fw-semibold">${iStoreDB.formatRupiah(totals.subtotal)}</span>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">PPN 11% &amp; Garansi Resmi 1 Tahun</span>
+          <span class="text-success fw-semibold">Sudah Termasuk</span>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">Asuransi Pengiriman GPS &amp; Garansi DOA</span>
+          <span class="text-success fw-semibold">GRATIS (Rp 0)</span>
+        </div>
+        ${
+          totals.bundleDiscount > 0
+            ? `<div class="d-flex justify-content-between text-success">
+                 <span>Diskon Bundling Aksesoris (${totals.bundleDiscountPct}%)</span>
+                 <span class="fw-bold">− ${iStoreDB.formatRupiah(totals.bundleDiscount)}</span>
+               </div>`
+            : `<div class="d-flex justify-content-between text-muted">
+                 <span>Diskon Bundling (6%–9%)</span>
+                 <span>Tambah aksesoris untuk aktifkan</span>
+               </div>`
+        }
+        ${
+          totals.voucherDiscount > 0
+            ? `<div class="d-flex justify-content-between text-primary">
+                 <span>Voucher Repeat-Order (${totals.voucherCode})</span>
+                 <span class="fw-bold">− ${iStoreDB.formatRupiah(totals.voucherDiscount)}</span>
+               </div>`
+            : ""
+        }
+      `;
+
+      document.getElementById("grandTotalEl").textContent = iStoreDB.formatRupiah(totals.grandTotal);
+      document.getElementById("installmentPreview").textContent =
+        totals.grandTotal > 0
+          ? `Atau cicilan 0% sebesar ${iStoreDB.formatRupiah(totals.monthlyInstallment12)} / bulan (12x)`
+          : "";
+    }
+
+    function changeQty(idx, delta) {
+      const res = iStoreDB.updateCartQty(idx, delta);
+      if (!res.ok && res.message) {
+        iStoreUI.showToast(res.message, "warning");
+      }
+      renderCheckout();
+    }
+
+    function removeItem(idx) {
+      iStoreDB.removeFromCart(idx);
+      renderCheckout();
+    }
+
+    function addCrossSell(accId) {
+      const res = iStoreDB.addToCart(accId, "Original Apple", 1);
+      if (res.ok) {
+        iStoreUI.showToast("Aksesoris ditambahkan! Diskon bundling otomatis dihitung ulang.", "success");
+      } else {
+        iStoreUI.showToast(res.message, "danger");
+      }
+      renderCheckout();
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      iStoreUI.renderNavbar("checkout");
+      iStoreUI.renderFooter();
+
+      // Prefill logged-in user name if available
+      const user = iStoreDB.getCurrentUser();
+      if (user && user.name) {
+        document.getElementById("custName").value = user.name;
+      }
+
+      // Option card active styling
+      document.querySelectorAll('input[name="deliveryMethod"]').forEach((radio) => {
+        radio.addEventListener("change", () => {
+          document.querySelectorAll("[data-delivery]").forEach((el) => el.classList.remove("selected"));
+          radio.closest(".checkout-option-card").classList.add("selected");
+        });
+      });
+
+      document.querySelectorAll('input[name="paymentMethod"]').forEach((radio) => {
+        radio.addEventListener("change", () => {
+          document.querySelectorAll("[data-pay]").forEach((el) => el.classList.remove("selected"));
+          radio.closest(".checkout-option-card").classList.add("selected");
+        });
+      });
+
+      document.getElementById("applyVoucherBtn").addEventListener("click", () => {
+        const val = (document.getElementById("voucherInput").value || "").trim().toUpperCase();
+        const statusEl = document.getElementById("voucherStatus");
+        if (val === "BORNEO10") {
+          appliedVoucher = "BORNEO10";
+          statusEl.innerHTML = `<span class="text-success fw-semibold">✓ Voucher BORNEO10 aktif! Potongan loyalitas diterapkan.</span>`;
+          iStoreUI.showToast("Voucher BORNEO10 berhasil diterapkan!", "success");
+        } else {
+          appliedVoucher = "";
+          statusEl.innerHTML = `<span class="text-danger">Kode voucher tidak valid. Gunakan <strong>BORNEO10</strong>.</span>`;
+        }
+        renderCheckout();
+      });
+
+      document.getElementById("clearCartBtn").addEventListener("click", () => {
+        iStoreDB.clearCart();
+        renderCheckout();
+      });
+
+      document.getElementById("payNowBtn").addEventListener("click", () => {
+        const form = document.getElementById("checkoutForm");
+        if (!form.reportValidity()) return;
+
+        const deliveryMethod = document.querySelector('input[name="deliveryMethod"]:checked').value;
+        const paymentMethod = document.querySelector('input[name="paymentMethod"]:checked').value;
+
+        const res = iStoreDB.completeCheckout({
+          customer_name: document.getElementById("custName").value,
+          gender: document.getElementById("custGender").value,
+          age: document.getElementById("custAge").value,
+          occupation: document.getElementById("custOccupation").value,
+          city: document.getElementById("custCity").value,
+          phone: document.getElementById("custPhone").value,
+          email: document.getElementById("custEmail").value,
+          address: document.getElementById("custAddress").value,
+          delivery_method: deliveryMethod,
+          payment_method: paymentMethod,
+          voucherCode: appliedVoucher,
+        });
+
+        if (!res.ok) {
+          iStoreUI.showToast(res.message, "danger");
+          return;
+        }
+
+        iStoreUI.showToast(`Pembayaran LUNAS! Nota #${res.transaction.invoice_id} diterbitkan.`, "success");
+        setTimeout(() => {
+          window.location.href = `sukses.html?invoice=${encodeURIComponent(res.transaction.invoice_id)}`;
+        }, 450);
+      });
+
+      renderCheckout();
+    });
+  </script>
+</body>
+</html>

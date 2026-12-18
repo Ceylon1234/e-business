@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Katalog Produk Resmi — iStore Borneo</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="css/istore-theme.css" rel="stylesheet" />
+</head>
+<body>
+  <div id="istoreNavbar"></div>
+
+  <!-- HEADER -->
+  <section class="py-4 text-white" style="background:linear-gradient(135deg,#11161D,#1C222B);">
+    <div class="container">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <span class="badge bg-primary bg-opacity-25 text-info border border-info border-opacity-25 mb-2">
+            100% Resmi Apple Authorized • CEIR Kemenperin
+          </span>
+          <h1 class="h3 fw-bold mb-1">Katalog 10 Lini iPhone Resmi iStore Borneo</h1>
+          <p class="small text-secondary mb-0">
+            Harga sudah termasuk PPN &amp; garansi resmi 1 tahun • Stok tersinkronisasi real-time dengan Admin ERP • Cicilan 0% tersedia.
+          </p>
+        </div>
+        <div class="d-flex gap-2">
+          <input type="text" id="catalogSearch" class="form-control form-control-sm rounded-3" placeholder="Cari iPhone / chip / memori..." style="min-width:230px;" />
+          <select id="catalogSort" class="form-select form-select-sm rounded-3" style="width:auto;">
+            <option value="default">Urutan Rekomendasi</option>
+            <option value="price-desc">Harga Tertinggi</option>
+            <option value="price-asc">Harga Terendah</option>
+            <option value="stock-asc">Stok Menipis</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOMO MITIGATION BANNER (Dynamic from OCTAVE Allegro Admin Toggle) -->
+  <section id="fomoCatalogBanner" class="pt-4 d-none">
+    <div class="container">
+      <div class="fomo-banner p-3 px-4">
+        <div class="row align-items-center g-3">
+          <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="badge text-bg-warning">STATUS WASPADA FOMO (OCTAVE ALLEGRO)</span>
+              <span class="small fw-bold" id="fomoLimitLabel">Batas Pembelian: Maks. 2 Unit / Akun</span>
+            </div>
+            <div class="fw-bold">
+              Serapan stok mingguan iPhone 17 Pro (256 GB) melampaui 40% &amp; lonjakan klik &gt;150%.
+            </div>
+            <div class="small">
+              Untuk menghindari antrean <em>stockout</em> dan menjaga pengalaman O2O terbaik, sistem merekomendasikan
+              <strong>Produk Alternatif Serupa</strong> yang siap Pick-up hari ini dengan <strong>Bundling Hemat 8%</strong>:
+            </div>
+          </div>
+          <div class="col-lg-4 d-flex flex-wrap justify-content-lg-end gap-2">
+            <button type="button" class="btn btn-sm btn-midnight" onclick="openProductDetail('IP16P-128')">
+              Lihat iPhone 16 Pro (Rp 19 jt)
+            </button>
+            <button type="button" class="btn btn-sm btn-accent" onclick="openProductDetail('IP15-256')">
+              Bundling iPhone 15 (-8%)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FILTER BAR -->
+  <section class="pt-4 pb-2">
+    <div class="container">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex flex-wrap gap-2" id="segmentFilterBar">
+          <button class="filter-pill active" data-filter="all">Semua (10)</button>
+          <button class="filter-pill" data-filter="pro">Seri Pro</button>
+          <button class="filter-pill" data-filter="lifestyle">Lifestyle</button>
+          <button class="filter-pill" data-filter="volume">Volume Driver / Mahasiswa</button>
+          <button class="filter-pill" data-filter="bundling">Bundling 5%–10%</button>
+        </div>
+        <div id="profesiHint" class="small text-primary fw-semibold"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 OFFICIAL IPHONE GRID -->
+  <section class="py-3">
+    <div class="container">
+      <div class="row g-4" id="catalogGrid"></div>
+    </div>
+  </section>
+
+  <!-- OFFICIAL ACCESSORIES CROSS-SELL SECTION -->
+  <section class="py-5 mt-3 bg-white border-top">
+    <div class="container">
+      <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+        <div>
+          <span class="text-primary fw-bold small text-uppercase">Cross-Selling &amp; Bundling Ekosistem Resmi</span>
+          <h2 class="h4 fw-bold mb-1">Aksesoris Pendukung Original Apple (Diskon Bundling 6%–9%)</h2>
+          <p class="small text-muted mb-0">
+            Tambahkan bersama unit iPhone apa pun untuk mengaktifkan potongan bundling otomatis di halaman Checkout.
+          </p>
+        </div>
+        <a href="pembayaran.html" class="btn btn-sm btn-accent px-3">Lanjut ke Checkout →</a>
+      </div>
+      <div class="row g-4" id="accessoriesGrid"></div>
+    </div>
+  </section>
+
+  <!-- PRODUCT DETAIL MODAL (With Color Picker, Verified Reviews & Substitution Cards) -->
+  <div class="modal fade" id="productDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+        <div class="modal-header border-bottom bg-light">
+          <div>
+            <span id="detailBadge" class="badge rounded-pill mb-1"></span>
+            <h5 class="modal-title fw-bold mb-0" id="detailTitle">Detail Produk</h5>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4" id="detailBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="istoreFooter"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/seed-data.js"></script>
+  <script src="js/istore-db.js"></script>
+  <script src="js/istore-ui.js"></script>
+  <script>
+    let activeFilter = "all";
+    let detailModalInstance = null;
+
+    function getQueryParam(key) {
+      return new URLSearchParams(window.location.search).get(key);
+    }
+
+    function applyInitialQuery() {
+      const seg = getQueryParam("segment");
+      const prof = getQueryParam("profesi");
+      const prodId = getQueryParam("produk");
+
+      if (seg && ["pro", "lifestyle", "volume", "bundling"].includes(seg)) {
+        activeFilter = seg;
+      } else if (prof) {
+        const hintEl = document.getElementById("profesiHint");
+        const map = {
+          kreatif: { filter: "pro", label: "Rekomendasi Profesi Kreatif & Hiburan (AOV ~Rp 17,5 jt)" },
+          korporat: { filter: "lifestyle", label: "Rekomendasi Profesi Korporat & IT (AOV ~Rp 14,8 jt)" },
+          mahasiswa: { filter: "volume", label: "Rekomendasi Mahasiswa & Gen Z — Cicilan 0% (AOV ~Rp 10,5 jt)" },
+          pengusaha: { filter: "pro", label: "Rekomendasi Pengusaha & Eksekutif VIP (AOV ~Rp 22,5 jt)" },
+        };
+        if (map[prof]) {
+          activeFilter = map[prof].filter;
+          hintEl.textContent = "✦ " + map[prof].label;
+        }
+      }
+
+      document.querySelectorAll("#segmentFilterBar .filter-pill").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.filter === activeFilter);
+      });
+
+      renderCatalog();
+
+      if (prodId) {
+        setTimeout(() => openProductDetail(prodId), 150);
+      }
+    }
+
+    function renderCatalog() {
+      const fomoCfg = iStoreDB.getFomoConfig();
+      const banner = document.getElementById("fomoCatalogBanner");
+      if (fomoCfg.mitigationEnabled) {
+        banner.classList.remove("d-none");
+        document.getElementById("fomoLimitLabel").textContent =
+          `Batas Pembelian: Maks. ${fomoCfg.maxUnitPerAccount} Unit / Akun`;
+      } else {
+        banner.classList.add("d-none");
+      }
+
+      const q = (document.getElementById("catalogSearch").value || "").trim().toLowerCase();
+      const sortVal = document.getElementById("catalogSort").value;
+      let list = iStoreDB.getProducts();
+
+      if (activeFilter !== "all") {
+        list = list.filter((p) => p.segment === activeFilter || (p.segments && p.segments.includes(activeFilter)));
+      }
+      if (q) {
+        list = list.filter(
+          (p) =>
+            p.name.toLowerCase().includes(q) ||
+            p.description.toLowerCase().includes(q) ||
+            p.specs.some((s) => s.toLowerCase().includes(q))
+        );
+      }
+
+      if (sortVal === "price-desc") list.sort((a, b) => b.price - a.price);
+      else if (sortVal === "price-asc") list.sort((a, b) => a.price - b.price);
+      else if (sortVal === "stock-asc") list.sort((a, b) => a.stock - b.stock);
+
+      const grid = document.getElementById("catalogGrid");
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="col-12 text-center py-5 text-muted">Produk tidak ditemukan untuk filter ini.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list
+        .map((p) => {
+          const rating = iStoreDB.getProductRatingStats(p.id);
+          const cicilan = Math.round(p.price / 12);
+          const isFomoAlert = iStoreDB.isProductFomoAlert(p);
+          const isFomoLocked = fomoCfg.mitigationEnabled && isFomoAlert;
+          const badgeCls = isFomoLocked
+            ? "badge-fomo"
+            : p.badgeType === "pro"
+            ? "badge-pro"
+            : p.badgeType === "lifestyle"
+            ? "badge-lifestyle"
+            : "badge-volume";
+
+          return `
+            <div class="col-md-6 col-lg-4 col-xl-3">
+              <div class="product-card ${isFomoLocked ? "fomo-highlight" : ""}">
+                <div class="product-img-wrap">
+                  <span class="product-badge-top ${badgeCls}">
+                    ${isFomoLocked ? "⚠ Waspada FOMO • Maks. " + fomoCfg.maxUnitPerAccount + " Unit" : p.badge}
+                  </span>
+                  <img src="${p.image}" alt="${p.name}" loading="lazy" />
+                </div>
+                <div class="p-3 d-flex flex-column flex-grow-1">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="stock-pill ${p.stock <= 8 ? "stock-low" : "stock-ok"}">
+                      ● Stok ERP: ${p.stock} unit
+                    </span>
+                    <span class="small fw-semibold text-warning">
+                      ★ ${rating.avg.toFixed(1)} <span class="text-muted fw-normal">(${rating.count})</span>
+                    </span>
+                  </div>
+                  <h6 class="fw-bold mb-1">${p.name}</h6>
+                  <p class="small text-muted mb-2">${p.description}</p>
+                  <div class="d-flex flex-wrap gap-1 mb-3">
+                    ${p.specs.slice(0, 3).map((s) => `<span class="spec-chip">${s}</span>`).join("")}
+                  </div>
+                  <div class="mt-auto">
+                    <div class="d-flex justify-content-between align-items-baseline">
+                      <div class="fw-bold fs-5 text-dark">${iStoreDB.formatRupiah(p.price)}</div>
+                      <span class="badge text-bg-light border text-success" style="font-size:0.68rem;">Inc. PPN &amp; Garansi 1 Thn</span>
+                    </div>
+                    <div class="small text-primary fw-medium mb-3">
+                      Cicilan 0%: ${iStoreDB.formatRupiah(cicilan)}/bln (12x)
+                    </div>
+                    ${
+                      isFomoLocked
+                        ? `<div class="alert alert-warning py-1 px-2 small mb-2" style="font-size:0.74rem;">
+                             Stok cepat terserap (${p.weeklyAbsorptionPct}%/mgg). Lihat alternatif serupa di detail produk.
+                           </div>`
+                        : ""
+                    }
+                    <div class="d-flex gap-2">
+                      <button type="button" class="btn btn-sm btn-accent flex-grow-1" onclick="quickAdd('${p.id}')">
+                        + Keranjang
+                      </button>
+                      <button type="button" class="btn btn-sm btn-outline-slate" onclick="openProductDetail('${p.id}')">
+                        Detail
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function renderAccessories() {
+      const accs = iStoreDB.getAccessories();
+      document.getElementById("accessoriesGrid").innerHTML = accs
+        .map(
+          (a) => `
+          <div class="col-md-4">
+            <div class="product-card">
+              <div class="product-img-wrap" style="height:185px;">
+                <span class="product-badge-top badge-lifestyle">Bundling Hemat 6%–9%</span>
+                <img src="${a.image}" alt="${a.name}" loading="lazy" />
+              </div>
+              <div class="p-3 d-flex flex-column flex-grow-1">
+                <div class="small text-primary fw-semibold mb-1">${a.bundleStat}</div>
+                <h6 class="fw-bold mb-1">${a.name}</h6>
+                <p class="small text-muted mb-3 flex-grow-1">${a.description}</p>
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="fw-bold">${iStoreDB.formatRupiah(a.price)}</div>
+                    <div class="small text-muted">Stok ERP: ${a.stock}</div>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-midnight" onclick="quickAdd('${a.id}')">
+                    + Tambah Bundling
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>`
+        )
+        .join("");
+    }
+
+    function quickAdd(itemId, color = null) {
+      const res = iStoreDB.addToCart(itemId, color, 1);
+      if (res.ok) {
+        iStoreUI.showToast(res.message, "success");
+      } else {
+        iStoreUI.showToast(res.message, res.fomoBlocked ? "warning" : "danger");
+      }
+    }
+
+    function openProductDetail(productId) {
+      const p = iStoreDB.getProductById(productId);
+      if (!p) return;
+      const fomoCfg = iStoreDB.getFomoConfig();
+      const isFomoAlert = iStoreDB.isProductFomoAlert(p);
+      const isFomoLocked = fomoCfg.mitigationEnabled && isFomoAlert;
+      const reviews = iStoreDB.getProductReviews(p.id);
+      const rating = iStoreDB.getProductRatingStats(p.id);
+      const subs = (p.substitutions || []).map((sid) => iStoreDB.getProductById(sid)).filter(Boolean);
+
+      const badgeEl = document.getElementById("detailBadge");
+      badgeEl.className = "badge rounded-pill mb-1 " + (isFomoLocked ? "text-bg-warning" : "text-bg-dark");
+      badgeEl.textContent = isFomoLocked
+        ? `⚠ WASPADA FOMO OCTAVE ALLEGRO • MAKS. ${fomoCfg.maxUnitPerAccount} UNIT/AKUN`
+        : p.badge;
+      document.getElementById("detailTitle").textContent = p.name;
+
+      let selectedColor = p.colors[0];
+
+      document.getElementById("detailBody").innerHTML = `
+        <div class="row g-4">
+          <div class="col-md-5">
+            <div class="border rounded-4 bg-white p-4 d-flex align-items-center justify-content-center" style="height:340px;">
+              <img src="${p.image}" alt="${p.name}" style="max-width:100%;max-height:100%;object-fit:contain;" />
+            </div>
+            <div class="mt-3 p-3 rounded-3 bg-light border small">
+              <div class="fw-bold mb-1">✓ Jaminan Resmi iStore Borneo</div>
+              <ul class="mb-0 ps-3 text-muted">
+                <li>100% IMEI Terdaftar CEIR Kemenperin (Tercetak di Nota Digital)</li>
+                <li>Harga termasuk PPN 11% &amp; Garansi Resmi Apple Indonesia 1 Tahun</li>
+                <li>Opsi Pick-up Gerai Banjarmasin atau Kurir Asuransi GPS Gratis</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="col-md-7">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+              <span class="stock-pill ${p.stock <= 8 ? "stock-low" : "stock-ok"}">● Stok ERP Real-Time: ${p.stock} unit</span>
+              <span class="small fw-semibold text-warning">★ ${rating.avg.toFixed(1)} / 5,0 (${rating.count} Ulasan Terverifikasi)</span>
+            </div>
+            <div class="fs-3 fw-bold text-dark">${iStoreDB.formatRupiah(p.price)}</div>
+            <div class="small text-primary fw-semibold mb-3">
+              Estimasi Cicilan 0%: ${iStoreDB.formatRupiah(Math.round(p.price / 12))}/bulan (12 bulan) • Bundling aksesoris hemat ${p.bundleDiscountPct}%
+            </div>
+            <p class="text-muted small mb-3">${p.description}</p>
+
+            ${
+              isFomoLocked
+                ? `<div class="fomo-banner p-3 mb-3 small">
+                     <strong>🛡 Mitigasi FOMO OCTAVE Allegro Aktif:</strong> Serapan stok mingguan mencapai <strong>${p.weeklyAbsorptionPct}%</strong>
+                     dengan lonjakan klik <strong>+${p.clickSurgePct}%</strong>. Pembelian dibatasi maks. <strong>${fomoCfg.maxUnitPerAccount} unit/akun</strong>
+                     untuk mencegah pemborongan <em>reseller</em>. Lihat kartu <strong>Produk Alternatif / Substitusi</strong> di bawah ini.
+                   </div>`
+                : ""
+            }
+
+            <div class="mb-3">
+              <div class="small fw-bold mb-2">Pilih Warna Resmi:</div>
+              <div class="d-flex flex-wrap gap-2" id="detailColorButtons">
+                ${p.colors
+                  .map(
+                    (c, idx) =>
+                      `<button type="button" class="btn btn-sm ${idx === 0 ? "btn-midnight" : "btn-outline-slate"} color-choice-btn" data-color="${c}">${c}</button>`
+                  )
+                  .join("")}
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <div class="small fw-bold mb-2">Spesifikasi Utama:</div>
+              <div class="d-flex flex-wrap gap-1">
+                ${p.specs.map((s) => `<span class="spec-chip">${s}</span>`).join("")}
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mb-4">
+              <button type="button" class="btn btn-accent px-4" id="detailAddBtn">+ Tambah ke Keranjang</button>
+              <button type="button" class="btn btn-midnight px-4" id="detailBuyNowBtn">Beli Sekarang (Checkout)</button>
+            </div>
+
+            <!-- SUBSTITUTION / ALTERNATIVE PRODUCTS CARD (Sub-bab 4.2 & 4.5) -->
+            <div class="border rounded-4 p-3 bg-light mb-4">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0 small text-uppercase">Produk Alternatif / Substitusi Serupa</h6>
+                <span class="badge text-bg-success">Stok Ready + Bundling 8%</span>
+              </div>
+              <div class="row g-2">
+                ${subs
+                  .map(
+                    (sp) => `
+                    <div class="col-sm-6">
+                      <div class="bg-white border rounded-3 p-2 d-flex align-items-center gap-2 h-100">
+                        <img src="${sp.image}" alt="${sp.name}" style="width:52px;height:62px;object-fit:contain;" />
+                        <div class="flex-grow-1" style="min-width:0;">
+                          <div class="fw-bold small text-truncate">${sp.name}</div>
+                          <div class="text-primary fw-bold" style="font-size:0.8rem;">${iStoreDB.formatRupiah(sp.price)}</div>
+                          <div class="text-success" style="font-size:0.72rem;">Stok ERP: ${sp.stock} unit • Bundling -${sp.bundleDiscountPct}%</div>
+                          <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" style="font-size:0.75rem;" onclick="openProductDetail('${sp.id}')">
+                            Bandingkan / Pilih →
+                          </button>
+                        </div>
+                      </div>
+                    </div>`
+                  )
+                  .join("")}
+              </div>
+            </div>
+
+            <!-- VERIFIED BUYER REVIEWS -->
+            <div>
+              <h6 class="fw-bold mb-2">Ulasan Pembeli Terverifikasi (${reviews.length})</h6>
+              <div class="d-flex flex-column gap-2" style="max-height:220px;overflow-y:auto;">
+                ${
+                  reviews.length === 0
+                    ? `<div class="small text-muted">Belum ada ulasan tertulis.</div>`
+                    : reviews
+                        .slice(0, 8)
+                        .map(
+                          (r) => `
+                          <div class="border rounded-3 p-2 px-3 bg-white small">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                              <div>
+                                <strong>${r.customer_name}</strong>
+                                <span class="text-muted">• ${r.city} (${r.occupation})</span>
+                              </div>
+                              <span class="text-warning fw-bold">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</span>
+                            </div>
+                            <div class="text-dark mb-1">${r.review_text}</div>
+                            <div class="text-success" style="font-size:0.72rem;">✓ Pembeli Terverifikasi • Nota #${r.invoice_id}</div>
+                          </div>`
+                        )
+                        .join("")
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.querySelectorAll(".color-choice-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedColor = btn.dataset.color;
+          document.querySelectorAll(".color-choice-btn").forEach((b) => {
+            b.classList.toggle("btn-midnight", b === btn);
+            b.classList.toggle("btn-outline-slate", b !== btn);
+          });
+        });
+      });
+
+      document.getElementById("detailAddBtn").addEventListener("click", () => {
+        quickAdd(p.id, selectedColor);
+      });
+
+      document.getElementById("detailBuyNowBtn").addEventListener("click", () => {
+        const res = iStoreDB.addToCart(p.id, selectedColor, 1);
+        if (res.ok) {
+          window.location.href = "pembayaran.html";
+        } else {
+          iStoreUI.showToast(res.message, res.fomoBlocked ? "warning" : "danger");
+        }
+      });
+
+      if (!detailModalInstance) {
+        detailModalInstance = new bootstrap.Modal(document.getElementById("productDetailModal"));
+      }
+      detailModalInstance.show();
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      iStoreUI.renderNavbar("katalog");
+      iStoreUI.renderFooter();
+      renderAccessories();
+      applyInitialQuery();
+
+      document.querySelectorAll("#segmentFilterBar .filter-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeFilter = btn.dataset.filter;
+          document.querySelectorAll("#segmentFilterBar .filter-pill").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById("profesiHint").textContent = "";
+          renderCatalog();
+        });
+      });
+
+      document.getElementById("catalogSearch").addEventListener("input", renderCatalog);
+      document.getElementById("catalogSort").addEventListener("change", renderCatalog);
+    });
+  </script>
+</body>
+</html>

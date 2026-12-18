@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard Admin CRM, RFM, ERP &amp; FOMO — iStore Borneo</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="css/istore-theme.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <!-- ADMIN ACCESS GUARD (403 screen for unauthenticated users or customer accounts) -->
+  <div id="adminAccessDenied" class="d-none min-vh-100 d-flex align-items-center justify-content-center p-4" style="background:linear-gradient(135deg,#11161D,#1C222B);">
+    <div class="panel-card p-4 p-md-5 text-center" style="max-width:480px;width:100%;">
+      <div class="istore-brand-mark mx-auto mb-3" style="width:52px;height:52px;font-size:1.3rem;">🛡</div>
+      <span class="badge text-bg-danger mb-2">AKSES TERBATAS • ROLE ADMIN ONLY</span>
+      <h2 class="h4 fw-bold mb-2">Portal Internal Pengelola iStore Borneo</h2>
+      <p class="small text-muted mb-3" id="accessDeniedReason">
+        Halaman Dashboard Admin (CRM Analitik, Segmentasi RFM, Stok ERP &amp; Mitigasi FOMO OCTAVE Allegro) hanya dapat diakses oleh akun pengelola internal. Akun pembeli tidak memiliki izin akses.
+      </p>
+      <div class="d-grid gap-2">
+        <a href="login.html?portal=admin" class="btn btn-accent py-2">Masuk Portal Internal Admin</a>
+        <a href="index.html" class="btn btn-outline-slate py-2">← Kembali ke Beranda Pembeli</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="admin-shell d-none" id="adminShell">
+    <!-- ADMIN SIDEBAR -->
+    <aside class="admin-sidebar p-3 d-flex flex-column justify-content-between">
+      <div>
+        <a href="index.html" class="istore-brand mb-4 px-2">
+          <span class="istore-brand-mark">iB</span>
+          <span>
+            iStore Borneo
+            <small>Admin CRM • ERP • FOMO</small>
+          </span>
+        </a>
+
+        <div class="small text-uppercase text-secondary fw-bold px-2 mb-2" style="font-size:0.7rem;letter-spacing:0.06em;">
+          Pusat Kendali Analitik
+        </div>
+        <nav class="d-flex flex-column gap-1 mb-4">
+          <button class="admin-nav-btn active" data-tab="overview">
+            <span>📊</span> Ringkasan KPI &amp; Demografi
+          </button>
+          <button class="admin-nav-btn" data-tab="rfm">
+            <span>🎯</span> Segmen RFM &amp; Aksi Retensi
+          </button>
+          <button class="admin-nav-btn" data-tab="fomo">
+            <span>🛡</span> Stok ERP &amp; Monitoring FOMO
+            <span id="sidebarFomoDot" class="badge bg-warning text-dark ms-auto" style="font-size:0.68rem;">WASPADA</span>
+          </button>
+          <button class="admin-nav-btn" data-tab="transactions">
+            <span>🧾</span> Riwayat Transaksi (<span id="sidebarTxCount">120</span>)
+          </button>
+        </nav>
+
+        <div class="small text-uppercase text-secondary fw-bold px-2 mb-2" style="font-size:0.7rem;letter-spacing:0.06em;">
+          Analitik Transaksi Lanjutan (4.6)
+        </div>
+        <nav class="d-flex flex-column gap-1 mb-4">
+          <button class="admin-nav-btn" data-tab="products">
+            <span>📱</span> Nota &amp; Peringkat Produk
+          </button>
+          <button class="admin-nav-btn" data-tab="promos">
+            <span>🏷</span> Diskon vs. Gratis Ongkir
+          </button>
+          <button class="admin-nav-btn" data-tab="gender">
+            <span>👥</span> Transaksi Pria vs. Wanita
+          </button>
+        </nav>
+
+        <div class="small text-uppercase text-secondary fw-bold px-2 mb-2" style="font-size:0.7rem;letter-spacing:0.06em;">
+          Navigasi Etalase Web
+        </div>
+        <div class="d-flex flex-column gap-1">
+          <a href="index.html" class="admin-nav-btn">🏠 Beranda Storefront</a>
+          <a href="katalog.html" class="admin-nav-btn">📱 Katalog 10 iPhone</a>
+          <a href="pembayaran.html" class="admin-nav-btn">🛒 Halaman Checkout</a>
+          <a href="sukses.html" class="admin-nav-btn">📄 Nota Digital Resmi</a>
+        </div>
+      </div>
+
+      <div class="mt-4 pt-3 border-top border-secondary border-opacity-25 px-2">
+        <div class="small text-white fw-semibold" id="adminProfileName">Muhammad Bayu Saputra</div>
+        <div class="text-secondary mb-2" style="font-size:0.74rem;" id="adminProfileTitle">Direktur Utama • HQ Banjarmasin</div>
+        <div class="d-flex flex-column gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary text-light w-100" id="resetSeedBtn" style="font-size:0.75rem;">
+            ↻ Reset ke 120 Data Seed
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-danger w-100" id="adminLogoutBtn" style="font-size:0.75rem;">
+            Keluar Portal Admin
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN ADMIN CONTENT -->
+    <main class="flex-grow-1 p-3 p-lg-4" style="min-width:0;">
+      <!-- Top Executive Header -->
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge text-bg-primary">Data Dinamis Real-Time</span>
+            <span class="small text-muted" id="adminSyncTimestamp">Sinkron langsung dengan database transaksi web</span>
+          </div>
+          <h1 class="h4 fw-bold mb-0">Dashboard Eksekutif CRM, RFM, ERP &amp; Mitigasi FOMO (OCTAVE Allegro)</h1>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <button type="button" class="btn btn-sm btn-outline-slate" id="refreshAdminBtn">↻ Muat Ulang Data</button>
+          <a href="katalog.html" class="btn btn-sm btn-accent">+ Simulasi Transaksi Baru</a>
+        </div>
+      </div>
+
+      <!-- EXECUTIVE KPI ROW (100% Dynamically Computed) -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Transaksi (Lunas)</div>
+            <div class="kpi-value" id="kpiTotalTx">0</div>
+            <div class="small text-success fw-semibold" id="kpiCustomersSub">100 Pelanggan Unik CRM</div>
+          </div>
+        </div>
+        <div class="col-6 col-xl">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Omzet (Tercatat)</div>
+            <div class="kpi-value text-primary" id="kpiTotalOmzet">Rp 0</div>
+            <div class="small text-muted">Proyeksi Tahunan: Rp 15,15 M</div>
+          </div>
+        </div>
+        <div class="col-6 col-xl">
+          <div class="kpi-card">
+            <div class="kpi-label">Rata-rata AOV Bulanan</div>
+            <div class="kpi-value" id="kpiAvgAov">Rp 0</div>
+            <div class="small text-muted">Unit + Bundling Aksesoris</div>
+          </div>
+        </div>
+        <div class="col-6 col-xl">
+          <div class="kpi-card">
+            <div class="kpi-label">Rasio Retensi Lama</div>
+            <div class="kpi-value text-success" id="kpiRetention">0%</div>
+            <div class="small text-muted" id="kpiRetentionSub">0 transaksi pelanggan lama</div>
+          </div>
+        </div>
+        <div class="col-12 col-xl">
+          <div class="kpi-card">
+            <div class="kpi-label">Akuisisi Pelanggan Baru</div>
+            <div class="kpi-value" style="color:#0284C7;" id="kpiAcquisition">0%</div>
+            <div class="small text-muted" id="kpiAcquisitionSub">0 transaksi prospek baru</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================
+           TAB 1: OVERVIEW, DEMOGRAFI, AOV, PEAK HOURS & 6-MONTH TREND
+           ================================================================ -->
+      <section id="tab-overview" class="admin-tab-pane">
+        <!-- Row 1: 6-Month Retention vs Acquisition Trend + Peak Hours WITA -->
+        <div class="row g-4 mb-4">
+          <div class="col-lg-7">
+            <div class="chart-card">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                  <h6 class="fw-bold mb-0">Tren Transaksi Pelanggan Lama vs. Pelanggan Baru</h6>
+                  <small class="text-muted">Periode 6 Bulan (Jun–Nov 2026 + transaksi real-time terbaru)</small>
+                </div>
+                <span class="badge text-bg-light border text-primary">Sub-bab 4.4</span>
+              </div>
+              <div class="chart-container">
+                <canvas id="trendChart"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="chart-card">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                  <h6 class="fw-bold mb-0">Distribusi Jam Puncak Transaksi (WITA)</h6>
+                  <small class="text-muted">Puncak 19.00–22.00 WITA (~39%) &amp; 11.00–14.00 WITA (~17%)</small>
+                </div>
+                <span class="badge text-bg-light border text-primary">Sub-bab 4.2</span>
+              </div>
+              <div class="chart-container">
+                <canvas id="peakHourChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: AOV per Segment + Occupation Distribution -->
+        <div class="row g-4 mb-4">
+          <div class="col-lg-6">
+            <div class="chart-card">
+              <h6 class="fw-bold mb-0">Perbandingan AOV per Segmen Profesi</h6>
+              <small class="text-muted d-block mb-2">Korelasi daya beli segmen Mahasiswa, Korporat, Kreatif, &amp; Pengusaha</small>
+              <div class="chart-container">
+                <canvas id="aovSegmentChart"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="chart-card">
+              <h6 class="fw-bold mb-0">Distribusi Pekerjaan / Okupasi Pembeli</h6>
+              <small class="text-muted d-block mb-2">Kreatif (35%), Akademisi (25%), Korporat &amp; IT (22%), Pengusaha (18%)</small>
+              <div class="chart-container">
+                <canvas id="occupationChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 3: Gender + Age Group + Domicile -->
+        <div class="row g-4">
+          <div class="col-md-4">
+            <div class="chart-card">
+              <h6 class="fw-bold mb-0">Distribusi Jenis Kelamin</h6>
+              <small class="text-muted d-block mb-2">Agregat transaksi (~62% L / ~38% P)</small>
+              <div class="chart-container" style="height:230px;">
+                <canvas id="genderChart"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="chart-card">
+              <h6 class="fw-bold mb-0">Distribusi Kelompok Umur</h6>
+              <small class="text-muted d-block mb-2">Milenial 25–34 thn, Dewasa 35–60, Gen Z 18–24</small>
+              <div class="chart-container" style="height:230px;">
+                <canvas id="ageChart"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="chart-card">
+              <h6 class="fw-bold mb-0">Distribusi Domisili Wilayah</h6>
+              <small class="text-muted d-block mb-2">Basis Banjarmasin/Kalsel &amp; Koridor Jabodetabek</small>
+              <div class="chart-container" style="height:230px;">
+                <canvas id="regionChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           TAB 2: SEGMEN RFM & AKSI RETENSI (Sub-bab 4.4)
+           ================================================================ -->
+      <section id="tab-rfm" class="admin-tab-pane d-none">
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <div class="panel-card p-3 h-100 border-start border-4 border-primary">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="badge text-bg-dark">High RFM / VIP</span>
+                <span class="fs-4 fw-bold text-primary" id="rfmVipCount">0</span>
+              </div>
+              <p class="small text-muted mb-3">
+                Pelanggan loyal (frekuensi ≥ 2x / belanja &gt; Rp 20 jt). Prioritas Pre-Order, Trade-In, &amp; konsultasi WA VIP.
+              </p>
+              <button type="button" class="btn btn-sm btn-accent w-100" onclick="blastRfmSegment('High RFM / VIP')">
+                Kirim Voucher BORNEO10 ke Semua VIP
+              </button>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="panel-card p-3 h-100 border-start border-4 border-warning">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="badge text-bg-warning">Pasif / At-Risk (&gt;60 Hari)</span>
+                <span class="fs-4 fw-bold text-warning" id="rfmRiskCount">0</span>
+              </div>
+              <p class="small text-muted mb-3">
+                Recency &gt; 60 hari tanpa interaksi. Target reaktivasi ≥ 22% via otomasi WA &amp; diskon aksesoris 8%–10%.
+              </p>
+              <button type="button" class="btn btn-sm btn-midnight w-100" onclick="blastRfmSegment('Pasif / At-Risk (>60 Hari)')">
+                Reaktivasi WA + Promo BORNEO10
+              </button>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="panel-card p-3 h-100 border-start border-4 border-success">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="badge text-bg-success">Prospek / Baru</span>
+                <span class="fs-4 fw-bold text-success" id="rfmNewCount">0</span>
+              </div>
+              <p class="small text-muted mb-3">
+                Pembeli baru aktif. Arahkan cross-sell paket proteksi MagSafe, ulasan terverifikasi, &amp; insentif repeat-order.
+              </p>
+              <button type="button" class="btn btn-sm btn-outline-slate w-100" onclick="blastRfmSegment('Prospek / Baru')">
+                Kirim Follow-Up Bundling &amp; BORNEO10
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-4">
+          <div class="col-lg-8">
+            <div class="panel-card p-3">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h6 class="fw-bold mb-0">Direktori Segmentasi RFM Pelanggan (100+ Profil CRM)</h6>
+                <div class="d-flex gap-2">
+                  <select id="rfmFilterSelect" class="form-select form-select-sm" style="width:auto;">
+                    <option value="all">Semua Segmen RFM</option>
+                    <option value="High RFM / VIP">High RFM / VIP</option>
+                    <option value="Pasif / At-Risk (>60 Hari)">Pasif / At-Risk (&gt;60 Hari)</option>
+                    <option value="Prospek / Baru">Prospek / Baru</option>
+                  </select>
+                  <input type="text" id="rfmSearchInput" class="form-control form-control-sm" placeholder="Cari nama / kota..." style="max-width:190px;" />
+                </div>
+              </div>
+              <div class="table-responsive" style="max-height:460px;overflow-y:auto;">
+                <table class="table table-clean table-hover mb-0">
+                  <thead class="sticky-top">
+                    <tr>
+                      <th>Pelanggan</th>
+                      <th>Okupasi &amp; Kota</th>
+                      <th class="text-center">Freq</th>
+                      <th class="text-end">Monetary</th>
+                      <th class="text-center">Recency</th>
+                      <th>Segmen RFM</th>
+                      <th class="text-end">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rfmTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="panel-card p-3 h-100">
+              <h6 class="fw-bold mb-2">Log Eksekusi Kampanye CRM</h6>
+              <p class="small text-muted mb-3">Catatan pengiriman promo &amp; voucher <code>BORNEO10</code> ke segmen target.</p>
+              <div id="campaignLogList" class="d-flex flex-column gap-2" style="max-height:420px;overflow-y:auto;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           TAB 3: STOK ERP & MONITORING FOMO OCTAVE ALLEGRO (Sub-bab 4.5)
+           ================================================================ -->
+      <section id="tab-fomo" class="admin-tab-pane d-none">
+        <!-- Radar Control Box -->
+        <div class="fomo-banner p-4 mb-4">
+          <div class="row align-items-center g-3">
+            <div class="col-lg-7">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="badge text-bg-danger">RADAR PERINGATAN DINI OCTAVE ALLEGRO</span>
+                <span class="badge text-bg-dark" id="fomoStatusPill">MITIGASI: NONAKTIF</span>
+              </div>
+              <h5 class="fw-bold mb-1">Deteksi Anomali FOMO: iPhone 17 Pro (256 GB) — Status WASPADA</h5>
+              <p class="small mb-0">
+                Ambang batas otomatis ERP: serapan stok mingguan <strong>&gt;40%</strong> atau lonjakan klik <strong>&gt;150%</strong>.
+                Saat ini <strong>iPhone 17 Pro (256 GB)</strong> mencatat serapan mingguan <strong id="fomoAbsorbVal">52%</strong> dan
+                lonjakan klik <strong>+184%</strong>. Aktifkan Mitigasi FOMO untuk membatasi maks. 1–2 unit/akun dan mengalihkan trafik
+                secara otomatis ke produk substitusi (<strong>iPhone 16 Pro</strong> &amp; <strong>iPhone 15 Bundling -8%</strong>) di Katalog &amp; Checkout.
+              </p>
+            </div>
+            <div class="col-lg-5">
+              <div class="bg-white rounded-4 p-3 border text-dark">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <label class="fw-bold small mb-0" for="fomoMitigationToggle">Aktifkan Mitigasi FOMO Otomatis</label>
+                  <div class="form-check form-switch m-0">
+                    <input class="form-check-input" type="checkbox" role="switch" id="fomoMitigationToggle" style="width:3rem;height:1.5rem;cursor:pointer;" />
+                  </div>
+                </div>
+                <div class="d-flex align-items-center justify-content-between gap-2 small mb-2">
+                  <span class="text-muted">Batas Pembelian SKU FOMO:</span>
+                  <select id="fomoMaxUnitSelect" class="form-select form-select-sm" style="width:auto;">
+                    <option value="1">Maks. 1 Unit / Akun</option>
+                    <option value="2" selected>Maks. 2 Unit / Akun</option>
+                  </select>
+                </div>
+                <div class="d-flex gap-2">
+                  <button type="button" class="btn btn-sm btn-accent flex-grow-1" id="toggleFomoBtn">
+                    Aktifkan Mitigasi FOMO
+                  </button>
+                  <a href="katalog.html?produk=IP17P-256" class="btn btn-sm btn-outline-slate">Uji di Katalog →</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ERP Inventory Table for all 10 iPhones -->
+        <div class="panel-card p-3 mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h6 class="fw-bold mb-0">Sinkronisasi Inventori ERP Real-Time (10 Lini iPhone Resmi)</h6>
+              <small class="text-muted">Setiap transaksi di Checkout otomatis mengurangi stok di tabel ini secara langsung.</small>
+            </div>
+            <span class="badge text-bg-light border text-dark">Modal Kerja: Rp 8–12 Miliar</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-clean table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Produk &amp; SKU</th>
+                  <th class="text-end">Harga Resmi</th>
+                  <th class="text-center">Stok Aktual</th>
+                  <th class="text-center">Terjual (Data)</th>
+                  <th class="text-center">Serapan Mingguan</th>
+                  <th class="text-center">Lonjakan Klik</th>
+                  <th class="text-center">Status OCTAVE</th>
+                  <th class="text-end">Aksi PO</th>
+                </tr>
+              </thead>
+              <tbody id="erpStockTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 4 Stages of OCTAVE Allegro Summary -->
+        <div class="row g-3">
+          <div class="col-md-3">
+            <div class="panel-card p-3 h-100 small">
+              <div class="fw-bold text-primary mb-1">1. Kriteria Dampak</div>
+              <div class="text-muted">Ambang otomatis serapan &gt;40%/minggu menjaga stabilitas omzet Rp 15,15 M &amp; margin kotor 10%.</div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="panel-card p-3 h-100 small">
+              <div class="fw-bold text-primary mb-1">2. Profil Aset Informasi</div>
+              <div class="text-muted">Sinkronisasi stok detik-ke-detik antara ERP, katalog web, keranjang checkout, &amp; kuota Pick-up Banjarmasin.</div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="panel-card p-3 h-100 small">
+              <div class="fw-bold text-primary mb-1">3. Area Perhatian &amp; Ancaman</div>
+              <div class="text-muted">Lonjakan klik &gt;150% &amp; pemborongan reseller dicegah lewat batas maks. 1–2 unit/akun terverifikasi.</div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="panel-card p-3 h-100 small">
+              <div class="fw-bold text-primary mb-1">4. Rencana Mitigasi Risiko</div>
+              <div class="text-muted">Pengalihan otomatis iPhone 17 Pro → iPhone 16 Pro / iPhone 15 Bundling hemat 5%–10% agar 10 SKU terserap merata.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           TAB 4: RIWAYAT TRANSAKSI LENGKAP (>= 100 TRANSAKSI)
+           ================================================================ -->
+      <section id="tab-transactions" class="admin-tab-pane d-none">
+        <div class="panel-card p-3">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <h6 class="fw-bold mb-0">Log Transaksi Lengkap Database iStore Borneo</h6>
+              <small class="text-muted" id="txTableCountInfo">Memuat transaksi...</small>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <input type="text" id="txSearchInput" class="form-control form-control-sm" placeholder="Cari nama / invoice / IMEI..." style="min-width:220px;" />
+              <select id="txOccFilter" class="form-select form-select-sm" style="width:auto;">
+                <option value="all">Semua Okupasi</option>
+                <option value="Kreatif & Hiburan">Kreatif &amp; Hiburan</option>
+                <option value="Akademisi / Mahasiswa & Umum">Akademisi / Mahasiswa &amp; Umum</option>
+                <option value="Korporat & IT">Korporat &amp; IT</option>
+                <option value="Pengusaha & Investor">Pengusaha &amp; Investor</option>
+              </select>
+              <select id="txTypeFilter" class="form-select form-select-sm" style="width:auto;">
+                <option value="all">Semua Tipe</option>
+                <option value="Pelanggan Lama">Pelanggan Lama</option>
+                <option value="Pelanggan Baru">Pelanggan Baru</option>
+              </select>
+              <button type="button" class="btn btn-sm btn-outline-slate" id="exportCsvBtn">⬇ Export CSV</button>
+            </div>
+          </div>
+          <div class="table-responsive" style="max-height:560px;overflow-y:auto;">
+            <table class="table table-clean table-hover mb-0">
+              <thead class="sticky-top">
+                <tr>
+                  <th>Invoice &amp; Waktu (WITA)</th>
+                  <th>Pembeli &amp; Demografi</th>
+                  <th>Produk &amp; IMEI CEIR</th>
+                  <th>Pembayaran &amp; O2O</th>
+                  <th class="text-end">Total</th>
+                  <th class="text-center">Status</th>
+                  <th class="text-end">Nota</th>
+                </tr>
+              </thead>
+              <tbody id="txTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           TAB 5: REKAP NOTA PEMBAYARAN PER PRODUK & PERINGKAT PENJUALAN
+           ================================================================ -->
+      <section id="tab-products" class="admin-tab-pane d-none">
+        <!-- Row 1: Grafik Pembayaran per Produk + Keterangan Analisis Tepat Di Bawahnya -->
+        <div class="chart-card mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+            <div>
+              <h6 class="fw-bold mb-0">Grafik Pembayaran per Produk (Total Pembayaran Bersih per Lini iPhone)</h6>
+              <small class="text-muted">Agregasi real-time nominal pembayaran bersih (net payment) seluruh 10 lini iPhone resmi dalam Rupiah</small>
+            </div>
+            <span class="badge text-bg-light border text-primary">Gambar 4.9 • Single Source of Truth</span>
+          </div>
+          <div class="chart-container" style="height:310px;">
+            <canvas id="productPaymentChart"></canvas>
+          </div>
+          <!-- Panel Keterangan Analisis Tepat di Bawah Grafik Pembayaran per Produk -->
+          <div id="productPaymentAnalysisPanel" class="mt-3 p-3 rounded-3" style="background:#F8FAFC;border:1px solid #CBD5E1;border-left:4px solid #2563EB;">
+            <div class="fw-bold small text-primary text-uppercase mb-1">Keterangan Analisis Pembayaran per Produk</div>
+            <div id="productPaymentAnalysisBody" class="small text-dark"></div>
+          </div>
+        </div>
+
+        <!-- Row 2: Grafik Peringkat Produk Terlaris (#1 - #10 Horizontal Bar Chart) -->
+        <div class="chart-card mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+            <div>
+              <h6 class="fw-bold mb-0">Grafik Peringkat Produk dari yang Paling Laku (Ranking Penjualan 10 Lini iPhone)</h6>
+              <small class="text-muted">Terurut otomatis #1 hingga #10 berdasarkan jumlah unit terjual • 3 produk terlaris (Top 3 Volume) disorot warna aksen biru</small>
+            </div>
+            <span class="badge text-bg-primary">Top 3 Volume Disorot</span>
+          </div>
+          <div class="chart-container" style="height:340px;">
+            <canvas id="productRankingChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Row 3: Tabel Rekap Nota Pembayaran per Produk -->
+        <div class="panel-card p-3">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <h6 class="fw-bold mb-0">Rekap Nota Pembayaran per Produk (10 Lini iPhone Resmi)</h6>
+              <small class="text-muted">Klik tombol <strong>Lihat Daftar Nota</strong> untuk mengaudit rincian seluruh nota pembayaran tiap lini iPhone</small>
+            </div>
+            <span class="badge text-bg-light border text-dark">Tabel 4.6</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-clean table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Produk (10 Lini iPhone)</th>
+                  <th class="text-center">Jml Nota</th>
+                  <th class="text-center">Total Unit</th>
+                  <th class="text-end">Total Harga Kotor</th>
+                  <th class="text-end">Total Diskon</th>
+                  <th class="text-end">Subsidi Gratis Ongkir</th>
+                  <th class="text-end">Pembayaran Bersih</th>
+                  <th class="text-end">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="productPaymentRecapBody"></tbody>
+              <tfoot id="productPaymentRecapFoot" class="table-light fw-bold"></tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           TAB 6: PERHITUNGAN & PERBANDINGAN DISKON VS. GRATIS ONGKIR
+           ================================================================ -->
+      <section id="tab-promos" class="admin-tab-pane d-none">
+        <div class="row g-3 mb-4">
+          <div class="col-md-3">
+            <div class="kpi-card">
+              <div class="kpi-label">Total Potongan Diskon</div>
+              <div class="kpi-value text-primary" id="promoTotalDisc">Rp 0</div>
+              <div class="small text-muted">Bundling &amp; Voucher BORNEO10</div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="kpi-card">
+              <div class="kpi-label">Total Subsidi Gratis Ongkir</div>
+              <div class="kpi-value text-success" id="promoTotalShipSub">Rp 0</div>
+              <div class="small text-muted">Free Delivery O2O &amp; Asuransi GPS</div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="kpi-card">
+              <div class="kpi-label">Total Biaya Promo Gabungan</div>
+              <div class="kpi-value" id="promoTotalCombined">Rp 0</div>
+              <div class="small text-muted">Diskon + Subsidi Gratis Ongkir</div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="kpi-card">
+              <div class="kpi-label">Beban Promo thd Omzet</div>
+              <div class="kpi-value text-warning" id="promoCostRatioKpi">0%</div>
+              <div class="small text-muted" id="promoMarginLeftKpi">Sisa margin kotor dari 10%</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-card mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+            <div>
+              <h6 class="fw-bold mb-0">Grafik Perbandingan Efektivitas Diskon vs. Gratis Ongkir</h6>
+              <small class="text-muted">Perbandingan 4 skema transaksi: Jumlah Transaksi, Rata-rata AOV (Rp Juta), dan Biaya Subsidi Promo (Rp Juta)</small>
+            </div>
+            <span class="badge text-bg-light border text-primary">Gambar 4.11</span>
+          </div>
+          <div class="chart-container" style="height:310px;">
+            <canvas id="promoCompareChart"></canvas>
+          </div>
+        </div>
+
+        <div class="panel-card p-3 mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h6 class="fw-bold mb-0">Tabel Perbandingan Skema Diskon vs. Gratis Ongkir terhadap Margin Kotor 10%</h6>
+              <small class="text-muted">Audit efisiensi biaya promosi dan efektivitas dorongan nilai keranjang belanja (AOV)</small>
+            </div>
+            <span class="badge text-bg-light border text-dark">Tabel 4.7</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-clean table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Skema Promo Transaksi</th>
+                  <th class="text-center">Jml Transaksi</th>
+                  <th class="text-end">Rata-rata AOV</th>
+                  <th class="text-end">Total Diskon</th>
+                  <th class="text-end">Subsidi Ongkir</th>
+                  <th class="text-end">Total Biaya Promo</th>
+                  <th class="text-end">Total Omzet Bersih</th>
+                  <th class="text-center">Rasio Biaya Promo</th>
+                  <th class="text-center">Est. Margin Bersih (dari 10%)</th>
+                </tr>
+              </thead>
+              <tbody id="promoCompareTableBody"></tbody>
+              <tfoot id="promoCompareTableFoot" class="table-light fw-bold"></tfoot>
+            </table>
+          </div>
+          <div id="promoInsightBox" class="mt-3 p-3 rounded-3 small" style="background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           TAB 7: PERHITUNGAN TRANSAKSI PER GENDER TERPISAH (PRIA & WANITA)
+           ================================================================ -->
+      <section id="tab-gender" class="admin-tab-pane d-none">
+        <!-- Two Strictly Separated Panels: Panel 1 (Pria) & Panel 2 (Wanita) -->
+        <div class="row g-4 mb-4">
+          <!-- PANEL 1: PERHITUNGAN KHUSUS PEMBELI PRIA -->
+          <div class="col-lg-6">
+            <div class="panel-card p-4 h-100 border-top border-4 border-dark">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                  <span class="badge text-bg-dark mb-1">PANEL 1 • TABEL 4.8a</span>
+                  <h5 class="fw-bold mb-0">Perhitungan Transaksi Pembeli Pria</h5>
+                </div>
+                <span class="fs-5 fw-bold text-primary" id="genderPriaShareBadge">0%</span>
+              </div>
+              <div class="table-responsive mb-3">
+                <table class="table table-sm table-clean mb-0">
+                  <tbody id="genderPriaTableBody"></tbody>
+                </table>
+              </div>
+              <div class="p-3 rounded-3 bg-light border">
+                <div class="small fw-bold text-uppercase text-muted mb-2">Top 3 Produk Paling Laku — Khusus Pria</div>
+                <div id="genderPriaTop3" class="d-flex flex-column gap-2 small"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL 2: PERHITUNGAN KHUSUS PEMBELI WANITA -->
+          <div class="col-lg-6">
+            <div class="panel-card p-4 h-100 border-top border-4 border-primary">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                  <span class="badge text-bg-primary mb-1">PANEL 2 • TABEL 4.8b</span>
+                  <h5 class="fw-bold mb-0">Perhitungan Transaksi Pembeli Wanita</h5>
+                </div>
+                <span class="fs-5 fw-bold text-primary" id="genderWanitaShareBadge">0%</span>
+              </div>
+              <div class="table-responsive mb-3">
+                <table class="table table-sm table-clean mb-0">
+                  <tbody id="genderWanitaTableBody"></tbody>
+                </table>
+              </div>
+              <div class="p-3 rounded-3 bg-light border">
+                <div class="small fw-bold text-uppercase text-muted mb-2">Top 3 Produk Paling Laku — Khusus Wanita</div>
+                <div id="genderWanitaTop3" class="d-flex flex-column gap-2 small"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Side-by-Side Comparison Chart (Pria vs Wanita) -->
+        <div class="chart-card">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+            <div>
+              <h6 class="fw-bold mb-0">Grafik Perbandingan Kinerja Transaksi Terpisah: Pembeli Pria vs. Wanita</h6>
+              <small class="text-muted">Perbandingan berdampingan Total Transaksi, Total Pembayaran Bersih (Rp Miliar/Juta), dan Rata-rata AOV</small>
+            </div>
+            <span class="badge text-bg-light border text-primary">Gambar 4.12</span>
+          </div>
+          <div class="row g-4">
+            <div class="col-md-6">
+              <div class="chart-container" style="height:260px;">
+                <canvas id="genderPaymentCompareChart"></canvas>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="chart-container" style="height:260px;">
+                <canvas id="genderTxAovCompareChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL DAFTAR NOTA PER PRODUK -->
+  <div class="modal fade" id="productInvoicesModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+        <div class="modal-header text-white border-0" style="background:#1C222B;">
+          <div>
+            <h5 class="modal-title fw-bold mb-0" id="prodInvModalTitle">Daftar Nota Pembayaran Produk</h5>
+            <small class="text-secondary" id="prodInvModalSub"></small>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-3">
+          <div class="table-responsive">
+            <table class="table table-clean table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>No. Nota &amp; Waktu WITA</th>
+                  <th>Pembeli &amp; Gender</th>
+                  <th class="text-center">Qty</th>
+                  <th class="text-end">Subtotal Kotor</th>
+                  <th class="text-end">Diskon</th>
+                  <th class="text-end">Subsidi Ongkir</th>
+                  <th class="text-end">Pembayaran Bersih</th>
+                  <th class="text-end">Nota</th>
+                </tr>
+              </thead>
+              <tbody id="prodInvModalBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/seed-data.js"></script>
+  <script src="js/istore-db.js"></script>
+  <script src="js/istore-ui.js"></script>
+  <script>
+    const charts = {};
+    let currentAnalytics = null;
+
+    function destroyChart(id) {
+      if (charts[id]) {
+        charts[id].destroy();
+        delete charts[id];
+      }
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".admin-tab-pane").forEach((el) => el.classList.add("d-none"));
+      document.getElementById("tab-" + tabName).classList.remove("d-none");
+      document.querySelectorAll(".admin-nav-btn[data-tab]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+      // Re-fit charts cleanly when tab becomes visible
+      setTimeout(() => {
+        Object.values(charts).forEach((ch) => {
+          if (ch && typeof ch.resize === "function") ch.resize();
+        });
+      }, 60);
+    }
+
+    function renderAllDashboard() {
+      currentAnalytics = iStoreDB.computeAnalytics();
+      const a = currentAnalytics;
+
+      // KPIs
+      document.getElementById("kpiTotalTx").textContent = a.totalTx.toLocaleString("id-ID");
+      document.getElementById("sidebarTxCount").textContent = a.totalTx;
+      document.getElementById("kpiCustomersSub").textContent = `${a.totalCustomers} Pelanggan Unik CRM`;
+      document.getElementById("kpiTotalOmzet").textContent = iStoreDB.formatCompactRupiah(a.totalOmzet);
+      document.getElementById("kpiAvgAov").textContent = iStoreDB.formatCompactRupiah(a.avgAov);
+      document.getElementById("kpiRetention").textContent = a.retentionPct + "%";
+      document.getElementById("kpiRetentionSub").textContent = `${a.returningTx} transaksi pelanggan lama`;
+      document.getElementById("kpiAcquisition").textContent = a.acquisitionPct + "%";
+      document.getElementById("kpiAcquisitionSub").textContent = `${a.newTx} transaksi pelanggan baru`;
+      document.getElementById("adminSyncTimestamp").textContent =
+        `Tersinkronisasi langsung (${a.totalTx} transaksi lunas di database)`;
+
+      renderCharts(a);
+      renderRfmSection(a);
+      renderFomoSection(a);
+      renderTransactionsTable();
+      renderProductAnalyticsSection(a);
+      renderPromoComparisonSection(a);
+      renderGenderSeparateSection(a);
+    }
+
+    function renderCharts(a) {
+      // 1. 6-Month Trend: Pelanggan Lama vs Pelanggan Baru
+      destroyChart("trendChart");
+      charts.trendChart = new Chart(document.getElementById("trendChart"), {
+        type: "line",
+        data: {
+          labels: a.monthlyTrend.map((m) => m.label),
+          datasets: [
+            {
+              label: "Pelanggan Lama (Retensi)",
+              data: a.monthlyTrend.map((m) => m.lama),
+              borderColor: "#2563EB",
+              backgroundColor: "rgba(37, 99, 235, 0.14)",
+              fill: true,
+              tension: 0.35,
+              borderWidth: 2.5,
+            },
+            {
+              label: "Pelanggan Baru (Akuisisi)",
+              data: a.monthlyTrend.map((m) => m.baru),
+              borderColor: "#10B981",
+              backgroundColor: "rgba(16, 185, 129, 0.12)",
+              fill: true,
+              tension: 0.35,
+              borderWidth: 2.5,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom" } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+        },
+      });
+
+      // 2. Peak Hours WITA
+      destroyChart("peakHourChart");
+      const hourLabels = Object.keys(a.hourBuckets);
+      const hourValues = Object.values(a.hourBuckets);
+      charts.peakHourChart = new Chart(document.getElementById("peakHourChart"), {
+        type: "bar",
+        data: {
+          labels: hourLabels,
+          datasets: [
+            {
+              label: "Jumlah Transaksi",
+              data: hourValues,
+              backgroundColor: hourLabels.map((l) =>
+                l.includes("Puncak") ? "#2563EB" : l.includes("Siang") ? "#0EA5E9" : "#94A3B8"
+              ),
+              borderRadius: 6,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+        },
+      });
+
+      // 3. AOV per Segment
+      destroyChart("aovSegmentChart");
+      charts.aovSegmentChart = new Chart(document.getElementById("aovSegmentChart"), {
+        type: "bar",
+        data: {
+          labels: a.aovBySegment.map((s) => s.segment.replace(" / Mahasiswa & Umum", "")),
+          datasets: [
+            {
+              label: "Rata-rata AOV (Juta Rp)",
+              data: a.aovBySegment.map((s) => Number((s.aov / 1e6).toFixed(2))),
+              backgroundColor: ["#10B981", "#0EA5E9", "#2563EB", "#1C222B"],
+              borderRadius: 8,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { callback: (v) => "Rp " + v + " jt" },
+            },
+          },
+        },
+      });
+
+      // 4. Occupation Distribution
+      destroyChart("occupationChart");
+      const occEntries = Object.entries(a.occDist).sort((x, y) => y[1] - x[1]);
+      charts.occupationChart = new Chart(document.getElementById("occupationChart"), {
+        type: "bar",
+        data: {
+          labels: occEntries.map((e) => e[0]),
+          datasets: [
+            {
+              label: "Transaksi",
+              data: occEntries.map((e) => e[1]),
+              backgroundColor: ["#1C222B", "#2563EB", "#3B82F6", "#64748B"],
+              borderRadius: 6,
+            },
+          ],
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true } },
+        },
+      });
+
+      // 5. Gender Doughnut
+      destroyChart("genderChart");
+      const gEntries = Object.entries(a.genderDist);
+      charts.genderChart = new Chart(document.getElementById("genderChart"), {
+        type: "doughnut",
+        data: {
+          labels: gEntries.map(([k, v]) => `${k} (${((v / a.totalTx) * 100).toFixed(1)}%)`),
+          datasets: [{ data: gEntries.map((e) => e[1]), backgroundColor: ["#1C222B", "#2563EB"] }],
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+      });
+
+      // 6. Age Group Bar
+      destroyChart("ageChart");
+      const ageOrder = ["18–24 thn (Gen Z)", "25–34 thn (Milenial)", "35–60 thn (Dewasa)"];
+      charts.ageChart = new Chart(document.getElementById("ageChart"), {
+        type: "bar",
+        data: {
+          labels: ["18–24 (Gen Z)", "25–34 (Milenial)", "35–60 (Dewasa)"],
+          datasets: [
+            {
+              label: "Transaksi",
+              data: ageOrder.map((k) => a.ageDist[k] || 0),
+              backgroundColor: ["#0EA5E9", "#2563EB", "#3A4759"],
+              borderRadius: 6,
+            },
+          ],
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
+      });
+
+      // 7. Domicile Region Doughnut
+      destroyChart("regionChart");
+      const regOrder = ["Banjarmasin & Banjarbaru", "Jabodetabek", "Jawa Barat", "Kota Besar Lain"];
+      charts.regionChart = new Chart(document.getElementById("regionChart"), {
+        type: "doughnut",
+        data: {
+          labels: regOrder.map((r) => {
+            const v = a.regionDist[r] || 0;
+            return `${r} (${((v / a.totalTx) * 100).toFixed(0)}%)`;
+          }),
+          datasets: [
+            {
+              data: regOrder.map((r) => a.regionDist[r] || 0),
+              backgroundColor: ["#2563EB", "#1C222B", "#059669", "#94A3B8"],
+            },
+          ],
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+      });
+    }
+
+    function renderRfmSection(a) {
+      document.getElementById("rfmVipCount").textContent = a.rfmCounts["High RFM / VIP"] || 0;
+      document.getElementById("rfmRiskCount").textContent = a.rfmCounts["Pasif / At-Risk (>60 Hari)"] || 0;
+      document.getElementById("rfmNewCount").textContent = a.rfmCounts["Prospek / Baru"] || 0;
+
+      const filterSeg = document.getElementById("rfmFilterSelect").value;
+      const q = (document.getElementById("rfmSearchInput").value || "").trim().toLowerCase();
+
+      const rows = a.rfmProfiles
+        .filter((p) => (filterSeg === "all" ? true : p.rfmSegment === filterSeg))
+        .filter((p) => !q || p.name.toLowerCase().includes(q) || p.city.toLowerCase().includes(q))
+        .sort((x, y) => y.monetary - x.monetary);
+
+      document.getElementById("rfmTableBody").innerHTML = rows
+        .map((p) => {
+          const badgeCls =
+            p.rfmSegment === "High RFM / VIP"
+              ? "text-bg-dark"
+              : p.rfmSegment.includes("At-Risk")
+              ? "text-bg-warning"
+              : "text-bg-success";
+          return `
+            <tr>
+              <td>
+                <div class="fw-semibold">${p.name}</div>
+                <div class="text-muted" style="font-size:0.74rem;">${p.customer_id} • ${p.gender}, ${p.age} thn</div>
+              </td>
+              <td>
+                <div>${p.occupation}</div>
+                <div class="text-muted" style="font-size:0.74rem;">${p.city}</div>
+              </td>
+              <td class="text-center fw-bold">${p.frequency}x</td>
+              <td class="text-end fw-semibold">${iStoreDB.formatRupiah(p.monetary)}</td>
+              <td class="text-center">${p.recencyDays} hari</td>
+              <td><span class="badge ${badgeCls}">${p.rfmSegment}</span></td>
+              <td class="text-end">
+                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
+                        onclick="sendSinglePromo('${p.name.replace(/'/g, "")}', '${p.rfmSegment}')">
+                  Kirim BORNEO10
+                </button>
+              </td>
+            </tr>`;
+        })
+        .join("");
+
+      const logs = iStoreDB.getCampaignLogs();
+      document.getElementById("campaignLogList").innerHTML = logs
+        .map(
+          (l) => `
+          <div class="p-2 px-3 rounded-3 bg-light border small">
+            <div class="d-flex justify-content-between fw-bold">
+              <span class="text-primary">${l.id} • ${l.channel}</span>
+              <span class="badge text-bg-success">${l.sentCount} penerima</span>
+            </div>
+            <div class="fw-semibold mt-1">${l.segment}</div>
+            <div class="text-muted" style="font-size:0.76rem;">${l.message}</div>
+          </div>`
+        )
+        .join("");
+    }
+
+    function sendSinglePromo(name, seg) {
+      iStoreDB.sendCrmCampaign(
+        seg,
+        "WhatsApp Business Direct",
+        `Promo personal voucher BORNEO10 dikirim kepada ${name}.`,
+        1
+      );
+      iStoreUI.showToast(`Voucher BORNEO10 berhasil dikirim ke ${name} via WhatsApp Business!`, "success");
+      renderRfmSection(currentAnalytics);
+    }
+
+    function blastRfmSegment(segmentName) {
+      const count = currentAnalytics.rfmCounts[segmentName] || 0;
+      const msg =
+        segmentName === "High RFM / VIP"
+          ? "Akses Prioritas Pre-Order iPhone 17 Pro + Voucher BORNEO10 & Trade-In VIP"
+          : segmentName.includes("At-Risk")
+          ? "Reaktivasi Pelanggan (>60 Hari): Voucher BORNEO10 Diskon 10% MagSafe & Adaptor 20W"
+          : "Follow-up Pembeli Baru: Promo Bundling Aksesoris Resmi & Kode BORNEO10";
+      iStoreDB.sendCrmCampaign(segmentName, "WhatsApp & Email Otomatis", msg, count);
+      iStoreUI.showToast(`Kampanye ${segmentName} terkirim ke ${count} pelanggan terverifikasi!`, "success");
+      renderRfmSection(currentAnalytics);
+    }
+
+    function renderFomoSection(a) {
+      const cfg = iStoreDB.getFomoConfig();
+      const toggle = document.getElementById("fomoMitigationToggle");
+      const btn = document.getElementById("toggleFomoBtn");
+      const pill = document.getElementById("fomoStatusPill");
+      const maxSel = document.getElementById("fomoMaxUnitSelect");
+
+      toggle.checked = !!cfg.mitigationEnabled;
+      maxSel.value = String(cfg.maxUnitPerAccount || 2);
+
+      if (cfg.mitigationEnabled) {
+        pill.className = "badge text-bg-success";
+        pill.textContent = `MITIGASI AKTIF (MAKS. ${cfg.maxUnitPerAccount} UNIT/AKUN)`;
+        btn.className = "btn btn-sm btn-success flex-grow-1";
+        btn.textContent = "✓ Mitigasi FOMO Aktif (Klik Nonaktifkan)";
+      } else {
+        pill.className = "badge text-bg-dark";
+        pill.textContent = "MITIGASI: NONAKTIF";
+        btn.className = "btn btn-sm btn-accent flex-grow-1";
+        btn.textContent = "Aktifkan Mitigasi FOMO";
+      }
+
+      const ip17 = a.erpProducts.find((p) => p.id === "IP17P-256");
+      if (ip17) {
+        document.getElementById("fomoAbsorbVal").textContent = ip17.weeklyAbsorptionPct + "%";
+      }
+
+      document.getElementById("erpStockTableBody").innerHTML = a.erpProducts
+        .map((p) => {
+          const isWarn = p.fomoStatus === "WASPADA";
+          return `
+            <tr class="${isWarn ? "table-warning" : ""}">
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <img src="${p.image}" alt="${p.name}" style="width:36px;height:42px;object-fit:contain;" class="bg-white border rounded p-1" />
+                  <div>
+                    <div class="fw-bold">${p.name}</div>
+                    <div class="text-muted font-monospace" style="font-size:0.72rem;">${p.id}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="text-end fw-semibold">${iStoreDB.formatRupiah(p.price)}</td>
+              <td class="text-center">
+                <span class="stock-pill ${p.stock <= 8 ? "stock-low" : "stock-ok"}">${p.stock} unit</span>
+              </td>
+              <td class="text-center fw-semibold">${p.soldInDataset}</td>
+              <td class="text-center">
+                <span class="fw-bold ${p.weeklyAbsorptionPct > 40 ? "text-danger" : "text-dark"}">${p.weeklyAbsorptionPct}%</span>
+              </td>
+              <td class="text-center">
+                <span class="fw-bold ${p.clickSurgePct > 150 ? "text-danger" : "text-muted"}">+${p.clickSurgePct}%</span>
+              </td>
+              <td class="text-center">
+                <span class="badge ${isWarn ? "text-bg-danger" : "text-bg-success"}">${p.fomoStatus}</span>
+              </td>
+              <td class="text-end">
+                <button type="button" class="btn btn-sm btn-outline-slate py-0 px-2" onclick="restockSku('${p.id}', 5)">
+                  +5 PO
+                </button>
+              </td>
+            </tr>`;
+        })
+        .join("");
+    }
+
+    function updateFomoState(enabled) {
+      const cfg = iStoreDB.getFomoConfig();
+      cfg.mitigationEnabled = enabled;
+      cfg.maxUnitPerAccount = Number(document.getElementById("fomoMaxUnitSelect").value) || 2;
+      iStoreDB.saveFomoConfig(cfg);
+      renderFomoSection(currentAnalytics);
+      iStoreUI.showToast(
+        enabled
+          ? `Mitigasi FOMO OCTAVE Allegro AKTIF! Batas maks. ${cfg.maxUnitPerAccount} unit/akun & banner substitusi kini tampil di Katalog & Checkout.`
+          : "Mitigasi FOMO dinonaktifkan.",
+        enabled ? "warning" : "info"
+      );
+    }
+
+    function restockSku(skuId, qty) {
+      const products = iStoreDB.getProducts();
+      const target = products.find((p) => p.id === skuId);
+      if (!target) return;
+      target.stock += qty;
+      iStoreDB.saveProducts(products);
+      iStoreUI.showToast(`PO Distributor Resmi masuk: +${qty} unit ${target.name}. Stok kini ${target.stock} unit.`, "success");
+      renderAllDashboard();
+    }
+
+    function renderTransactionsTable() {
+      const q = (document.getElementById("txSearchInput").value || "").trim().toLowerCase();
+      const occ = document.getElementById("txOccFilter").value;
+      const ctype = document.getElementById("txTypeFilter").value;
+      const txs = iStoreDB.getTransactions().slice().reverse();
+
+      const filtered = txs.filter((t) => {
+        if (occ !== "all" && t.occupation !== occ) return false;
+        if (ctype !== "all" && t.customer_type !== ctype) return false;
+        if (!q) return true;
+        return (
+          t.invoice_id.toLowerCase().includes(q) ||
+          t.customer_name.toLowerCase().includes(q) ||
+          t.imei_ceir.toLowerCase().includes(q) ||
+          t.primary_product_name.toLowerCase().includes(q) ||
+          t.city.toLowerCase().includes(q)
+        );
+      });
+
+      document.getElementById("txTableCountInfo").textContent =
+        `Menampilkan ${filtered.length} dari total ${txs.length} transaksi lunas di database`;
+
+      document.getElementById("txTableBody").innerHTML = filtered
+        .map(
+          (t) => `
+          <tr>
+            <td>
+              <div class="fw-bold font-monospace text-primary">#${t.invoice_id}</div>
+              <div class="text-muted" style="font-size:0.74rem;">${iStoreDB.formatDateWITA(t.created_at)}</div>
+            </td>
+            <td>
+              <div class="fw-semibold">${t.customer_name} <span class="badge ${t.customer_type === "Pelanggan Lama" ? "text-bg-light border text-primary" : "text-bg-info bg-opacity-25 text-dark"}" style="font-size:0.66rem;">${t.customer_type}</span></div>
+              <div class="text-muted" style="font-size:0.74rem;">${t.gender}, ${t.age} thn • ${t.occupation} • ${t.city}</div>
+            </td>
+            <td>
+              <div class="fw-semibold">${t.primary_product_name} ${t.has_bundling ? '<span class="badge text-bg-success" style="font-size:0.65rem;">+Bundling</span>' : ""}</div>
+              <div class="text-muted font-monospace" style="font-size:0.73rem;">IMEI: ${t.imei_ceir}</div>
+            </td>
+            <td>
+              <div>${t.payment_method}</div>
+              <div class="text-muted" style="font-size:0.74rem;">${t.delivery_method}</div>
+            </td>
+            <td class="text-end fw-bold">${iStoreDB.formatRupiah(t.total_amount)}</td>
+            <td class="text-center"><span class="badge text-bg-success">${t.status}</span></td>
+            <td class="text-end">
+              <a href="sukses.html?invoice=${encodeURIComponent(t.invoice_id)}" class="btn btn-sm btn-midnight py-0 px-2">
+                Nota →
+              </a>
+            </td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    function exportTransactionsCsv() {
+      const txs = iStoreDB.getTransactions();
+      const headers = [
+        "invoice_id", "created_at", "customer_id", "customer_name", "gender", "age",
+        "occupation", "city", "region", "primary_product_name", "has_bundling",
+        "discount", "total_amount", "payment_method", "delivery_method", "imei_ceir", "status", "customer_type"
+      ];
+      const lines = [headers.join(",")];
+      txs.forEach((t) => {
+        lines.push(headers.map((h) => `"${String(t[h] ?? "").replace(/"/g, '""')}"`).join(","));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "iStore_Borneo_Transaksi_CRM.csv";
+      a.click();
+      iStoreUI.showToast("CSV transaksi berhasil diunduh.", "success");
+    }
+
+    // =========================================================================
+    // TAB 5: REKAP NOTA PER PRODUK, KETERANGAN ANALISIS, & PERINGKAT TERLARIS
+    // =========================================================================
+    let prodInvModalInstance = null;
+
+    function openProductInvoicesModal(productId) {
+      if (!currentAnalytics) return;
+      const prod = currentAnalytics.productPaymentRecap.find((p) => p.id === productId);
+      if (!prod) return;
+
+      document.getElementById("prodInvModalTitle").textContent = `Daftar Nota Pembayaran — ${prod.name}`;
+      document.getElementById("prodInvModalSub").textContent =
+        `${prod.txCount} Nota Lunas • ${prod.unitsSold} Unit Terjual • Total Pembayaran Bersih: ${iStoreDB.formatRupiah(prod.netPayment)}`;
+
+      document.getElementById("prodInvModalBody").innerHTML = prod.invoices
+        .slice()
+        .reverse()
+        .map(
+          (t) => `
+          <tr>
+            <td>
+              <div class="fw-bold font-monospace text-primary">#${t.invoice_id}</div>
+              <div class="text-muted" style="font-size:0.74rem;">${iStoreDB.formatDateWITA(t.created_at)}</div>
+            </td>
+            <td>
+              <div class="fw-semibold">${t.customer_name}</div>
+              <div class="text-muted" style="font-size:0.74rem;">${t.gender} • ${t.city} • ${t.promo_category || "-"}</div>
+            </td>
+            <td class="text-center fw-bold">${t.qty || 1}</td>
+            <td class="text-end">${iStoreDB.formatRupiah(t.subtotal)}</td>
+            <td class="text-end text-danger">${(t.discount_amount ?? t.discount) > 0 ? "− " + iStoreDB.formatRupiah(t.discount_amount ?? t.discount) : "Rp 0"}</td>
+            <td class="text-end text-success">${(t.free_shipping_subsidy || 0) > 0 ? "− " + iStoreDB.formatRupiah(t.free_shipping_subsidy) : "Rp 0"}</td>
+            <td class="text-end fw-bold text-dark">${iStoreDB.formatRupiah(t.net_payment ?? t.total_amount)}</td>
+            <td class="text-end">
+              <a href="sukses.html?invoice=${encodeURIComponent(t.invoice_id)}" class="btn btn-sm btn-midnight py-0 px-2">Nota →</a>
+            </td>
+          </tr>`
+        )
+        .join("");
+
+      if (!prodInvModalInstance) {
+        prodInvModalInstance = new bootstrap.Modal(document.getElementById("productInvoicesModal"));
+      }
+      prodInvModalInstance.show();
+    }
+
+    function renderProductAnalyticsSection(a) {
+      const recap = a.productPaymentRecap;
+      const ranking = a.productSalesRanking;
+
+      // 1. Grafik Pembayaran per Produk (Bar Chart in Rp Juta)
+      destroyChart("productPaymentChart");
+      charts.productPaymentChart = new Chart(document.getElementById("productPaymentChart"), {
+        type: "bar",
+        data: {
+          labels: recap.map((p) => p.shortName),
+          datasets: [
+            {
+              label: "Total Pembayaran Bersih (Rp Juta)",
+              data: recap.map((p) => Number((p.netPayment / 1e6).toFixed(2))),
+              backgroundColor: recap.map((_, i) => (i === 0 ? "#2563EB" : i === 1 ? "#1C222B" : "#3A4759")),
+              borderRadius: 6,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const p = recap[ctx.dataIndex];
+                  return ` ${iStoreDB.formatRupiah(p.netPayment)} (${p.unitsSold} unit • ${p.paymentSharePct}%)`;
+                },
+              },
+            },
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { callback: (v) => "Rp " + v + " jt" },
+            },
+          },
+        },
+      });
+
+      // 2. Keterangan Analisis Pembayaran per Produk (Auto-generated directly below chart)
+      const pa = a.paymentAnalysis;
+      document.getElementById("productPaymentAnalysisBody").innerHTML = `
+        <p class="mb-2">
+          <strong>1. Kontributor Nilai Pembayaran Terbesar (High-Ticket Flagship):</strong>
+          <strong>${pa.topRevenueProduct.name}</strong> menempati posisi pertama kontributor pembayaran bersih sebesar
+          <strong>${iStoreDB.formatRupiah(pa.topRevenueProduct.netPayment)}</strong> (<strong>${pa.topRevenueProduct.paymentSharePct}%</strong> dari total omzet
+          ${iStoreDB.formatRupiah(a.totalOmzet)}) meski hanya terjual <strong>${pa.topRevenueProduct.unitsSold} unit</strong>, disusul ketat oleh
+          <strong>${pa.secondRevenueProduct.name}</strong> sebesar <strong>${iStoreDB.formatRupiah(pa.secondRevenueProduct.netPayment)}</strong>
+          (${pa.secondRevenueProduct.unitsSold} unit). Kedua seri Pro flagship ini menyumbang <strong>${pa.top2RevenueSharePct}%</strong> dari keseluruhan nilai pembayaran bersih iStore Borneo.
+        </p>
+        <p class="mb-2">
+          <strong>2. Kontras Volume Driver vs. High-Ticket Flagship:</strong>
+          Dari sisi jumlah unit, <strong>${pa.topVolumeProduct.name}</strong> menjadi motor penggerak volume tertinggi (#1 Terlaris) dengan
+          <strong>${pa.topVolumeProduct.unitsSold} unit (${pa.topVolumeProduct.unitSharePct}%)</strong> dan pembayaran bersih
+          <strong>${iStoreDB.formatRupiah(pa.topVolumeProduct.netPayment)}</strong>, diikuti <strong>${pa.secondVolumeProduct.name}</strong>
+          (<strong>${pa.secondVolumeProduct.unitsSold} unit</strong>, ${iStoreDB.formatRupiah(pa.secondVolumeProduct.netPayment)}).
+          Terlihat jelas kontras antara lini <em>volume driver</em> (harga Rp 9–14 juta) yang mempercepat perputaran pelanggan baru dengan lini <em>flagship Pro</em> (Rp 19–24 juta) yang memaksimalkan nominal kas masuk per nota.
+        </p>
+        <p class="mb-0">
+          <strong>3. Implikasi Alokasi Stok ERP &amp; Strategi Bundling:</strong>
+          Manajemen ERP perlu memprioritaskan <em>buffer stock</em> tertinggi pada 3 SKU volume teratas (menyumbang <strong>${pa.top3VolumeSharePct}%</strong> total unit terjual) sekaligus menerapkan kontrol PO ketat dan mitigasi FOMO OCTAVE Allegro pada <strong>${pa.topRevenueProduct.name}</strong> agar modal kerja Rp 8–12 miliar berputar sehat. Di saat yang sama, paket bundling MagSafe/Adaptor 20W (hemat 6%–9%) sangat efektif mendorong AOV pada lini volume driver maupun seri Pro.
+        </p>
+      `;
+
+      // 3. Grafik Peringkat Produk Terlaris (#1 - #10 Horizontal Bar Chart with inline labels)
+      const rankLabelPlugin = {
+        id: "rankLabelPlugin",
+        afterDatasetsDraw(chart) {
+          const { ctx } = chart;
+          const meta = chart.getDatasetMeta(0);
+          ctx.save();
+          ctx.font = "600 11px Inter, sans-serif";
+          ctx.fillStyle = "#1C222B";
+          ctx.textBaseline = "middle";
+          meta.data.forEach((bar, i) => {
+            const item = ranking[i];
+            if (!item) return;
+            const txt = `${item.unitsSold} unit (${item.unitSharePct}%)`;
+            ctx.fillText(txt, bar.x + 8, bar.y);
+          });
+          ctx.restore();
+        },
+      };
+
+      destroyChart("productRankingChart");
+      charts.productRankingChart = new Chart(document.getElementById("productRankingChart"), {
+        type: "bar",
+        data: {
+          labels: ranking.map((p) => `#${p.rank} ${p.shortName}`),
+          datasets: [
+            {
+              label: "Jumlah Unit Terjual",
+              data: ranking.map((p) => p.unitsSold),
+              backgroundColor: ranking.map((p) => (p.isTop3 ? "#2563EB" : "#7B8A9E")),
+              borderRadius: 6,
+            },
+          ],
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { right: 95 } },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const p = ranking[ctx.dataIndex];
+                  return ` ${p.unitsSold} unit (${p.unitSharePct}%) • Net: ${iStoreDB.formatRupiah(p.netPayment)}`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: { beginAtZero: true, ticks: { precision: 0 } },
+          },
+        },
+        plugins: [rankLabelPlugin],
+      });
+
+      // 4. Tabel Rekap Nota Pembayaran per Produk
+      document.getElementById("productPaymentRecapBody").innerHTML = recap
+        .map(
+          (p) => `
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <img src="${p.image}" alt="${p.name}" style="width:32px;height:38px;object-fit:contain;" class="bg-white border rounded p-1" />
+                <div>
+                  <div class="fw-bold">${p.name}</div>
+                  <div class="text-muted" style="font-size:0.73rem;">Harga Unit: ${iStoreDB.formatRupiah(p.unitPrice)}</div>
+                </div>
+              </div>
+            </td>
+            <td class="text-center fw-semibold">${p.txCount}</td>
+            <td class="text-center fw-bold">${p.unitsSold} <span class="text-muted fw-normal" style="font-size:0.74rem;">(${p.unitSharePct}%)</span></td>
+            <td class="text-end">${iStoreDB.formatRupiah(p.grossSubtotal)}</td>
+            <td class="text-end text-danger">− ${iStoreDB.formatRupiah(p.totalDiscount)}</td>
+            <td class="text-end text-success">− ${iStoreDB.formatRupiah(p.totalFreeShippingSubsidy)}</td>
+            <td class="text-end fw-bold text-primary">${iStoreDB.formatRupiah(p.netPayment)}</td>
+            <td class="text-end">
+              <button type="button" class="btn btn-sm btn-outline-slate py-0 px-2" onclick="openProductInvoicesModal('${p.id}')">
+                Lihat Daftar Nota (${p.txCount})
+              </button>
+            </td>
+          </tr>`
+        )
+        .join("");
+
+      document.getElementById("productPaymentRecapFoot").innerHTML = `
+        <tr>
+          <td>TOTAL KESELURUHAN (10 LINI IPHONE)</td>
+          <td class="text-center">${a.totalTx}</td>
+          <td class="text-center">${a.totalUnitsAll} (100%)</td>
+          <td class="text-end">${iStoreDB.formatRupiah(a.totalGrossAll)}</td>
+          <td class="text-end text-danger">− ${iStoreDB.formatRupiah(a.totalDiscountAll)}</td>
+          <td class="text-end text-success">− ${iStoreDB.formatRupiah(a.totalFreeShipSubAll)}</td>
+          <td class="text-end text-primary">${iStoreDB.formatRupiah(a.totalOmzet)}</td>
+          <td></td>
+        </tr>
+      `;
+    }
+
+    // =========================================================================
+    // TAB 6: PERHITUNGAN & PERBANDINGAN DISKON VS. GRATIS ONGKIR
+    // =========================================================================
+    function renderPromoComparisonSection(a) {
+      const rows = a.promoComparison;
+      const totalPromoCost = a.totalDiscountAll + a.totalFreeShipSubAll;
+      const totalRatio = a.totalOmzet > 0 ? Number(((totalPromoCost / a.totalOmzet) * 100).toFixed(2)) : 0;
+
+      document.getElementById("promoTotalDisc").textContent = iStoreDB.formatRupiah(a.totalDiscountAll);
+      document.getElementById("promoTotalShipSub").textContent = iStoreDB.formatRupiah(a.totalFreeShipSubAll);
+      document.getElementById("promoTotalCombined").textContent = iStoreDB.formatRupiah(totalPromoCost);
+      document.getElementById("promoCostRatioKpi").textContent = totalRatio + "%";
+      document.getElementById("promoMarginLeftKpi").textContent =
+        `Sisa margin kotor efektif: ${(10 - totalRatio).toFixed(2)}% (dari 10%)`;
+
+      destroyChart("promoCompareChart");
+      charts.promoCompareChart = new Chart(document.getElementById("promoCompareChart"), {
+        type: "bar",
+        data: {
+          labels: rows.map((r) => r.category.replace(" (Tanpa Promo)", "")),
+          datasets: [
+            {
+              label: "Jumlah Transaksi",
+              data: rows.map((r) => r.txCount),
+              backgroundColor: "#1C222B",
+              borderRadius: 6,
+            },
+            {
+              label: "Rata-rata AOV (Rp Juta)",
+              data: rows.map((r) => Number((r.aov / 1e6).toFixed(2))),
+              backgroundColor: "#2563EB",
+              borderRadius: 6,
+            },
+            {
+              label: "Total Biaya Promo/Subsidi (Rp Juta)",
+              data: rows.map((r) => Number((r.totalPromoCost / 1e6).toFixed(2))),
+              backgroundColor: "#F59E0B",
+              borderRadius: 6,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom" } },
+          scales: { y: { beginAtZero: true } },
+        },
+      });
+
+      document.getElementById("promoCompareTableBody").innerHTML = rows
+        .map(
+          (r) => `
+          <tr>
+            <td class="fw-bold">${r.category}</td>
+            <td class="text-center">${r.txCount} <span class="text-muted small">(${r.txSharePct}%)</span></td>
+            <td class="text-end fw-semibold">${iStoreDB.formatRupiah(r.aov)}</td>
+            <td class="text-end text-danger">${iStoreDB.formatRupiah(r.totalDiscount)}</td>
+            <td class="text-end text-success">${iStoreDB.formatRupiah(r.totalShippingSubsidy)}</td>
+            <td class="text-end fw-semibold">${iStoreDB.formatRupiah(r.totalPromoCost)}</td>
+            <td class="text-end fw-bold text-primary">${iStoreDB.formatRupiah(r.netRevenue)}</td>
+            <td class="text-center"><span class="badge ${r.promoRatioPct <= 1 ? "text-bg-success" : "text-bg-warning"}">${r.promoRatioPct}%</span></td>
+            <td class="text-center fw-bold">${r.estNetMarginPct}%</td>
+          </tr>`
+        )
+        .join("");
+
+      document.getElementById("promoCompareTableFoot").innerHTML = `
+        <tr>
+          <td>TOTAL KESELURUHAN</td>
+          <td class="text-center">${a.totalTx} (100%)</td>
+          <td class="text-end">${iStoreDB.formatRupiah(a.avgAov)}</td>
+          <td class="text-end text-danger">${iStoreDB.formatRupiah(a.totalDiscountAll)}</td>
+          <td class="text-end text-success">${iStoreDB.formatRupiah(a.totalFreeShipSubAll)}</td>
+          <td class="text-end">${iStoreDB.formatRupiah(totalPromoCost)}</td>
+          <td class="text-end text-primary">${iStoreDB.formatRupiah(a.totalOmzet)}</td>
+          <td class="text-center">${totalRatio}%</td>
+          <td class="text-center">${(10 - totalRatio).toFixed(2)}%</td>
+        </tr>
+      `;
+
+      const combo = rows[0];
+      const topAovScheme = rows.slice().sort((x, y) => y.aov - x.aov)[0];
+      const freeShip = rows[2];
+      const normal = rows[3];
+      document.getElementById("promoInsightBox").innerHTML = `
+        <strong>Kesimpulan Efisiensi Promo terhadap Margin Kotor 10%:</strong>
+        Skema <strong>${topAovScheme.category}</strong> menghasilkan rata-rata AOV tertinggi sebesar <strong>${iStoreDB.formatRupiah(topAovScheme.aov)}</strong>
+        (melampaui Harga Normal <strong>${iStoreDB.formatRupiah(normal.aov)}</strong>), sedangkan <strong>Kombinasi Diskon + Gratis Ongkir</strong>
+        mencetak volume transaksi tertinggi (<strong>${combo.txCount} nota / ${combo.txSharePct}%</strong>) dengan beban promo <strong>${combo.promoRatioPct}%</strong>.
+        Sementara itu, skema <strong>Gratis Ongkir Saja</strong> menjadi instrumen paling hemat terhadap margin (beban subsidi hanya
+        <strong>${freeShip.promoRatioPct}%</strong>, menjaga estimasi margin kotor tetap <strong>${freeShip.estNetMarginPct}%</strong> dari 10%).
+      `;
+    }
+
+    // =========================================================================
+    // TAB 7: PERHITUNGAN TRANSAKSI PER GENDER TERPISAH (PRIA & WANITA)
+    // =========================================================================
+    function renderGenderTableRows(g) {
+      return `
+        <tr><td class="text-muted">Jumlah Transaksi (Nota Lunas)</td><td class="text-end fw-bold">${g.txCount} transaksi (${g.txSharePct}%)</td></tr>
+        <tr><td class="text-muted">Total Unit Terjual</td><td class="text-end fw-bold">${g.unitsSold} unit</td></tr>
+        <tr><td class="text-muted">Total Subtotal Kotor</td><td class="text-end">${iStoreDB.formatRupiah(g.grossSubtotal)}</td></tr>
+        <tr><td class="text-muted">Total Diskon (Bundling/Voucher)</td><td class="text-end text-danger">− ${iStoreDB.formatRupiah(g.totalDiscount)}</td></tr>
+        <tr><td class="text-muted">Total Subsidi Gratis Ongkir</td><td class="text-end text-success">− ${iStoreDB.formatRupiah(g.totalFreeShippingSubsidy)}</td></tr>
+        <tr class="table-light"><td class="fw-bold">Total Pembayaran Bersih</td><td class="text-end fw-bold text-primary fs-6">${iStoreDB.formatRupiah(g.netPayment)}</td></tr>
+        <tr><td class="text-muted">Rata-rata AOV ${g.gender}</td><td class="text-end fw-bold">${iStoreDB.formatRupiah(g.aov)}</td></tr>
+        <tr><td class="text-muted">Metode Pembayaran Dominan</td><td class="text-end fw-semibold">${g.dominantPaymentMethod}</td></tr>
+      `;
+    }
+
+    function renderGenderTop3Html(list) {
+      return list
+        .map(
+          (item, i) => `
+          <div class="d-flex justify-content-between align-items-center bg-white border rounded-2 px-3 py-2">
+            <div>
+              <span class="badge ${i === 0 ? "text-bg-primary" : "text-bg-secondary"} me-1">#${i + 1}</span>
+              <strong>${item.name}</strong>
+            </div>
+            <div class="text-end">
+              <span class="fw-bold">${item.unitsSold} unit</span>
+              <span class="text-muted ms-1">(${iStoreDB.formatCompactRupiah(item.netPayment)})</span>
+            </div>
+          </div>`
+        )
+        .join("");
+    }
+
+    function renderGenderSeparateSection(a) {
+      const pria = a.genderSeparate.pria;
+      const wanita = a.genderSeparate.wanita;
+
+      document.getElementById("genderPriaShareBadge").textContent = `${pria.txCount} Nota (${pria.txSharePct}%)`;
+      document.getElementById("genderWanitaShareBadge").textContent = `${wanita.txCount} Nota (${wanita.txSharePct}%)`;
+
+      document.getElementById("genderPriaTableBody").innerHTML = renderGenderTableRows(pria);
+      document.getElementById("genderWanitaTableBody").innerHTML = renderGenderTableRows(wanita);
+      document.getElementById("genderPriaTop3").innerHTML = renderGenderTop3Html(pria.top3Products);
+      document.getElementById("genderWanitaTop3").innerHTML = renderGenderTop3Html(wanita.top3Products);
+
+      // Chart A: Total Pembayaran Bersih (Rp Juta) Pria vs Wanita
+      destroyChart("genderPaymentCompareChart");
+      charts.genderPaymentCompareChart = new Chart(document.getElementById("genderPaymentCompareChart"), {
+        type: "bar",
+        data: {
+          labels: ["Pembeli Pria", "Pembeli Wanita"],
+          datasets: [
+            {
+              label: "Total Pembayaran Bersih (Rp Juta)",
+              data: [Number((pria.netPayment / 1e6).toFixed(2)), Number((wanita.netPayment / 1e6).toFixed(2))],
+              backgroundColor: ["#1C222B", "#2563EB"],
+              borderRadius: 8,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom" } },
+          scales: { y: { beginAtZero: true, ticks: { callback: (v) => "Rp " + v + " jt" } } },
+        },
+      });
+
+      // Chart B: Total Transaksi & Rata-rata AOV (Rp Juta) Pria vs Wanita
+      destroyChart("genderTxAovCompareChart");
+      charts.genderTxAovCompareChart = new Chart(document.getElementById("genderTxAovCompareChart"), {
+        type: "bar",
+        data: {
+          labels: ["Pembeli Pria", "Pembeli Wanita"],
+          datasets: [
+            {
+              label: "Jumlah Transaksi (Nota)",
+              data: [pria.txCount, wanita.txCount],
+              backgroundColor: "#3A4759",
+              borderRadius: 8,
+            },
+            {
+              label: "Rata-rata AOV (Rp Juta)",
+              data: [Number((pria.aov / 1e6).toFixed(2)), Number((wanita.aov / 1e6).toFixed(2))],
+              backgroundColor: "#0EA5E9",
+              borderRadius: 8,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom" } },
+          scales: { y: { beginAtZero: true } },
+        },
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      // Strict Role Guard: only authenticated Admin accounts may access CRM/RFM/ERP Dashboard
+      if (!iStoreDB.isAdmin()) {
+        const current = iStoreDB.getCurrentUser();
+        const reasonEl = document.getElementById("accessDeniedReason");
+        if (current) {
+          reasonEl.innerHTML = `Anda sedang masuk sebagai <strong>${current.name || current.username}</strong> dengan peran <strong>Pembeli (Customer)</strong>. Pembeli tidak diizinkan mengakses Dashboard Admin CRM, RFM &amp; ERP. Silakan masuk melalui <strong>Portal Internal Admin</strong>.`;
+        }
+        document.getElementById("adminAccessDenied").classList.remove("d-none");
+        return;
+      }
+
+      // Reveal Admin Dashboard for verified Admin session
+      document.getElementById("adminShell").classList.remove("d-none");
+      const adminUser = iStoreDB.getCurrentUser();
+      if (adminUser) {
+        document.getElementById("adminProfileName").textContent = adminUser.name || "Muhammad Bayu Saputra";
+        document.getElementById("adminProfileTitle").textContent = `${adminUser.title || "Admin Internal"} • HQ Banjarmasin`;
+      }
+
+      document.getElementById("adminLogoutBtn").addEventListener("click", () => {
+        iStoreDB.logoutUser();
+        iStoreUI.showToast("Sesi Admin berakhir. Kembali ke etalase utama...", "info");
+        setTimeout(() => (window.location.href = "index.html"), 400);
+      });
+
+      renderAllDashboard();
+
+      document.querySelectorAll(".admin-nav-btn[data-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById("refreshAdminBtn").addEventListener("click", () => {
+        renderAllDashboard();
+        iStoreUI.showToast("Dashboard disinkronkan ulang dengan database transaksi terbaru.", "info");
+      });
+
+      document.getElementById("resetSeedBtn").addEventListener("click", () => {
+        if (confirm("Reset database lokal kembali ke 120 transaksi seed awal iStore Borneo?")) {
+          iStoreDB.resetDB();
+          renderAllDashboard();
+          iStoreUI.showToast("Database berhasil di-reset ke 120 transaksi seed awal.", "info");
+        }
+      });
+
+      document.getElementById("fomoMitigationToggle").addEventListener("change", (e) => {
+        updateFomoState(e.target.checked);
+      });
+
+      document.getElementById("toggleFomoBtn").addEventListener("click", () => {
+        const cur = iStoreDB.getFomoConfig().mitigationEnabled;
+        updateFomoState(!cur);
+      });
+
+      document.getElementById("fomoMaxUnitSelect").addEventListener("change", () => {
+        const cfg = iStoreDB.getFomoConfig();
+        cfg.maxUnitPerAccount = Number(document.getElementById("fomoMaxUnitSelect").value) || 2;
+        iStoreDB.saveFomoConfig(cfg);
+        renderFomoSection(currentAnalytics);
+        iStoreUI.showToast(`Batas pembelian FOMO diperbarui menjadi maks. ${cfg.maxUnitPerAccount} unit/akun.`, "info");
+      });
+
+      document.getElementById("rfmFilterSelect").addEventListener("change", () => renderRfmSection(currentAnalytics));
+      document.getElementById("rfmSearchInput").addEventListener("input", () => renderRfmSection(currentAnalytics));
+      document.getElementById("txSearchInput").addEventListener("input", renderTransactionsTable);
+      document.getElementById("txOccFilter").addEventListener("change", renderTransactionsTable);
+      document.getElementById("txTypeFilter").addEventListener("change", renderTransactionsTable);
+      document.getElementById("exportCsvBtn").addEventListener("click", exportTransactionsCsv);
+    });
+  </script>
+</body>
+</html>

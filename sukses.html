@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nota Digital Resmi — iStore Borneo</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="css/istore-theme.css" rel="stylesheet" />
+</head>
+<body>
+  <div id="istoreNavbar"></div>
+
+  <section class="py-4">
+    <div class="container">
+      <!-- Top Bar: Invoice Switcher & Actions -->
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 no-print">
+        <div>
+          <h1 class="h4 fw-bold mb-0">Nota Digital Resmi &amp; Sertifikat Garansi CEIR</h1>
+          <div class="small text-muted">Dapat dibuka untuk transaksi terbaru maupun seluruh 120+ riwayat transaksi iStore Borneo.</div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <select id="invoiceSelector" class="form-select form-select-sm rounded-3" style="max-width:260px;"></select>
+          <button type="button" class="btn btn-sm btn-midnight px-3" onclick="window.print()">
+            Unduh PDF / Cetak
+          </button>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <!-- LEFT: OFFICIAL DIGITAL INVOICE SHEET -->
+        <div class="col-lg-8">
+          <div class="invoice-sheet" id="invoiceSheet"></div>
+        </div>
+
+        <!-- RIGHT: KEBERLANJUTAN & REFERENSI (Sub-bab 4.3) -->
+        <div class="col-lg-4 no-print">
+          <div class="panel-card p-4 mb-4">
+            <span class="badge text-bg-primary mb-2">Keberlanjutan &amp; Referensi (Sub-bab 4.3)</span>
+            <h5 class="fw-bold mb-2">Aset Garansi &amp; Insentif Repeat-Order</h5>
+            <p class="small text-muted mb-3">
+              Simpan Nota Digital ini sebagai bukti resmi klaim garansi 1 tahun &amp; penggantian DOA instan iStore Borneo.
+            </p>
+
+            <!-- Voucher BORNEO10 -->
+            <div class="voucher-box mb-3">
+              <div class="small fw-semibold text-primary text-uppercase">Kode Voucher Repeat-Order</div>
+              <div class="d-flex justify-content-between align-items-center my-1">
+                <span class="fs-3 fw-bold text-dark" style="letter-spacing:0.06em;">BORNEO10</span>
+                <button type="button" class="btn btn-sm btn-accent" id="copyVoucherBtn">Salin Kode</button>
+              </div>
+              <div class="small text-muted">
+                Berlaku <strong>45 hari</strong> untuk pembelian aksesoris resmi Apple (MagSafe, Adaptor, AirPods) atau program Trade-In bergaransi.
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="d-grid gap-2">
+              <button type="button" class="btn btn-midnight" id="openReviewBtn">
+                ★ Tulis Ulasan Terverifikasi
+              </button>
+              <button type="button" class="btn btn-outline-slate" id="checkInvoiceImeiBtn">
+                ✓ Cek IMEI &amp; Promo Resmi
+              </button>
+              <a href="katalog.html" class="btn btn-outline-slate">
+                Belanja Aksesoris / Unit Lain →
+              </a>
+              <a href="admin.html" id="invoiceAdminLink" class="btn btn-link btn-sm text-decoration-none d-none">
+                🛡 Lihat Tercatat di Dashboard Admin →
+              </a>
+            </div>
+          </div>
+
+          <!-- Existing Review Status Card -->
+          <div class="panel-card p-4" id="invoiceReviewStatusCard"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VERIFIED REVIEW MODAL -->
+  <div class="modal fade" id="verifiedReviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+        <div class="modal-header text-white border-0" style="background:#1C222B;">
+          <div>
+            <h5 class="modal-title fw-bold mb-0">Tulis Ulasan Pembeli Terverifikasi</h5>
+            <small class="text-secondary" id="reviewModalSubtitle"></small>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Penilaian Anda (1–5 Bintang)</label>
+            <div id="starPicker" class="fs-2" style="cursor:pointer;color:#F59E0B;"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Pengalaman Belanja &amp; Kualitas Unit</label>
+            <textarea id="verifiedReviewText" class="form-control" rows="4" placeholder="Ceritakan pengalaman Pick-up / kurir GPS, keaslian IMEI CEIR, dan performa iPhone Anda..."></textarea>
+          </div>
+          <div class="d-grid">
+            <button type="button" class="btn btn-accent" id="saveVerifiedReviewBtn">Publikasikan Ulasan Terverifikasi</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="istoreFooter"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/seed-data.js"></script>
+  <script src="js/istore-db.js"></script>
+  <script src="js/istore-ui.js"></script>
+  <script>
+    let currentTx = null;
+    let selectedStars = 5;
+    let reviewModal = null;
+
+    function getTargetInvoiceId() {
+      const q = new URLSearchParams(window.location.search).get("invoice");
+      if (q) return q;
+      const last = localStorage.getItem(iStoreDB.STORAGE_KEYS.LAST_INVOICE);
+      if (last && iStoreDB.getTransactionByInvoice(last)) return last;
+      const txs = iStoreDB.getTransactions();
+      return txs.length > 0 ? txs[txs.length - 1].invoice_id : null;
+    }
+
+    function populateSelector(activeId) {
+      const txs = iStoreDB.getTransactions().slice().reverse();
+      const sel = document.getElementById("invoiceSelector");
+      sel.innerHTML = txs
+        .map(
+          (t) =>
+            `<option value="${t.invoice_id}" ${t.invoice_id === activeId ? "selected" : ""}>#${t.invoice_id} — ${t.customer_name}</option>`
+        )
+        .join("");
+    }
+
+    function renderInvoice(invoiceId) {
+      const tx = iStoreDB.getTransactionByInvoice(invoiceId);
+      currentTx = tx;
+      const sheet = document.getElementById("invoiceSheet");
+
+      if (!tx) {
+        sheet.innerHTML = `<div class="p-5 text-center text-muted">Nota tidak ditemukan.</div>`;
+        return;
+      }
+
+      const itemsHtml = tx.items
+        .map(
+          (it) => `
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <img src="${it.image}" alt="${it.name}" style="width:42px;height:42px;object-fit:contain;" class="border rounded-2 p-1 bg-white" />
+                <div>
+                  <div class="fw-semibold">${it.name}</div>
+                  <div class="small text-muted">Varian: ${it.color || "-"}</div>
+                </div>
+              </div>
+            </td>
+            <td class="text-center">${it.qty || 1}</td>
+            <td class="text-end">${iStoreDB.formatRupiah(it.price)}</td>
+            <td class="text-end fw-semibold">${iStoreDB.formatRupiah((it.price || 0) * (it.qty || 1))}</td>
+          </tr>`
+        )
+        .join("");
+
+      sheet.innerHTML = `
+        <div class="invoice-header">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+            <div>
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="istore-brand-mark">iB</span>
+                <div>
+                  <div class="fw-bold fs-5 lh-1">iStore Borneo</div>
+                  <small class="text-secondary">Authenticity and Experience • Apple Authorized Experience</small>
+                </div>
+              </div>
+              <div class="small text-secondary">Jl. A. Yani Km. 4,5, Banjarmasin, Kalimantan Selatan • (+62) 895-6053-48119</div>
+            </div>
+            <div class="text-md-end">
+              <span class="badge bg-success fs-6 px-3 py-2 rounded-pill mb-2">✓ ${tx.status}</span>
+              <div class="fw-bold fs-5">#${tx.invoice_id}</div>
+              <div class="small text-secondary">${iStoreDB.formatDateWITA(tx.created_at)}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4">
+          <!-- Buyer & Delivery Info -->
+          <div class="row g-3 mb-4 pb-3 border-bottom">
+            <div class="col-md-6">
+              <div class="small text-muted text-uppercase fw-bold mb-1">Diterbitkan Kepada</div>
+              <div class="fw-bold fs-6">${tx.customer_name}</div>
+              <div class="small text-muted">${tx.occupation} • ${tx.city} (${tx.region})</div>
+              <div class="small text-muted">ID Pelanggan CRM: <code>${tx.customer_id}</code> (${tx.customer_type})</div>
+            </div>
+            <div class="col-md-6">
+              <div class="small text-muted text-uppercase fw-bold mb-1">Metode Pembayaran &amp; O2O</div>
+              <div class="small"><strong>Pembayaran:</strong> ${tx.payment_method}</div>
+              <div class="small"><strong>Pengiriman O2O:</strong> ${tx.delivery_method}</div>
+              <div class="small text-success fw-semibold mt-1">✓ Asuransi Pengiriman &amp; Garansi DOA Instan Aktif</div>
+            </div>
+          </div>
+
+          <!-- IMEI CEIR VERIFICATION BLOCK -->
+          <div class="p-3 rounded-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3"
+               style="background:#ECFDF5;border:1px solid #A7F3D0;">
+            <div>
+              <div class="small fw-bold text-success text-uppercase">Sertifikasi Legalitas Perangkat • CEIR Kemenperin</div>
+              <div class="fs-5 fw-bold text-dark font-monospace">IMEI: ${tx.imei_ceir}</div>
+              <div class="small text-muted">Terdaftar resmi pada sistem CEIR Kementerian Perindustrian RI — Anti-Blokir &amp; Garansi Resmi 1 Tahun.</div>
+            </div>
+            <div class="text-center bg-white border rounded-3 px-3 py-2">
+              <div class="fw-bold text-success small">CEIR VERIFIED</div>
+              <div class="font-monospace" style="font-size:0.7rem;">${tx.invoice_id}</div>
+            </div>
+          </div>
+
+          <!-- Line Items -->
+          <div class="table-responsive mb-4">
+            <table class="table table-clean mb-0">
+              <thead>
+                <tr>
+                  <th>Produk Resmi</th>
+                  <th class="text-center">Qty</th>
+                  <th class="text-end">Harga Satuan</th>
+                  <th class="text-end">Jumlah</th>
+                </tr>
+              </thead>
+              <tbody>${itemsHtml}</tbody>
+            </table>
+          </div>
+
+          <!-- Totals -->
+          <div class="row justify-content-end">
+            <div class="col-md-6">
+              <div class="d-flex justify-content-between small mb-1">
+                <span class="text-muted">Subtotal</span>
+                <span>${iStoreDB.formatRupiah(tx.subtotal || tx.total_amount + (tx.discount || 0))}</span>
+              </div>
+              <div class="d-flex justify-content-between small mb-1">
+                <span class="text-muted">PPN 11% &amp; Garansi Resmi Apple</span>
+                <span class="text-success">Sudah Termasuk</span>
+              </div>
+              <div class="d-flex justify-content-between small mb-1">
+                <span class="text-muted">Ongkir Asuransi GPS (${tx.delivery_method})</span>
+                <span>${tx.shipping_fee_original ? iStoreDB.formatRupiah(tx.shipping_fee_original) : "Rp 75.000"}</span>
+              </div>
+              ${
+                (tx.free_shipping_subsidy || 0) > 0
+                  ? `<div class="d-flex justify-content-between small text-success mb-1">
+                       <span>Subsidi Gratis Ongkir O2O / Asuransi</span>
+                       <span class="fw-semibold">− ${iStoreDB.formatRupiah(tx.free_shipping_subsidy)}</span>
+                     </div>`
+                  : `<div class="d-flex justify-content-between small text-muted mb-1">
+                       <span>Status Ongkir</span>
+                       <span>Ongkir Berbayar (Tanpa Subsidi)</span>
+                     </div>`
+              }
+              ${
+                (tx.discount_amount ?? tx.discount) > 0
+                  ? `<div class="d-flex justify-content-between small text-success mb-2">
+                       <span>Diskon Bundling / Voucher (${tx.discount_percent ? tx.discount_percent + "%" : "Promo"})</span>
+                       <span class="fw-bold">− ${iStoreDB.formatRupiah(tx.discount_amount ?? tx.discount)}</span>
+                     </div>`
+                  : ""
+              }
+              <div class="d-flex justify-content-between align-items-baseline pt-2 border-top">
+                <span class="fw-bold">Total Dibayar (${tx.status})</span>
+                <span class="fs-4 fw-bold text-primary">${iStoreDB.formatRupiah(tx.total_amount)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-top small text-muted d-flex flex-wrap justify-content-between gap-2">
+            <div>Diterbitkan secara elektronik oleh Sistem ERP iStore Borneo HQ Banjarmasin.</div>
+            <div>Layanan Purna Jual (&lt;2 Jam): Sinta Amalia &amp; Aldi Ramadhan</div>
+          </div>
+        </div>
+      `;
+
+      renderReviewStatus(tx);
+    }
+
+    function renderReviewStatus(tx) {
+      const card = document.getElementById("invoiceReviewStatusCard");
+      if (tx.rating && tx.review_text) {
+        card.innerHTML = `
+          <div class="small fw-bold text-success text-uppercase mb-1">✓ Ulasan Terverifikasi Tercatat</div>
+          <div class="text-warning fs-5 mb-1">${"★".repeat(tx.rating)}${"☆".repeat(5 - tx.rating)}</div>
+          <p class="small text-dark mb-2">"${tx.review_text}"</p>
+          <div class="small text-muted">Ditampilkan sebagai bukti sosial resmi di katalog <strong>${tx.primary_product_name}</strong>.</div>
+        `;
+      } else {
+        card.innerHTML = `
+          <div class="small fw-bold text-muted text-uppercase mb-1">Status Ulasan</div>
+          <p class="small text-muted mb-0">
+            Anda belum menuliskan ulasan untuk <strong>${tx.primary_product_name}</strong>. Klik <strong>Tulis Ulasan Terverifikasi</strong> untuk membantu pembeli lain!
+          </p>
+        `;
+      }
+    }
+
+    function renderStars(count) {
+      selectedStars = count;
+      const container = document.getElementById("starPicker");
+      container.innerHTML = "";
+      for (let i = 1; i <= 5; i++) {
+        const span = document.createElement("span");
+        span.textContent = i <= count ? "★" : "☆";
+        span.className = "me-1";
+        span.addEventListener("click", () => renderStars(i));
+        container.appendChild(span);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      iStoreUI.renderNavbar("nota");
+      iStoreUI.renderFooter();
+
+      if (iStoreDB.isAdmin()) {
+        const admLink = document.getElementById("invoiceAdminLink");
+        if (admLink) admLink.classList.remove("d-none");
+      }
+
+      const targetId = getTargetInvoiceId();
+      populateSelector(targetId);
+      renderInvoice(targetId);
+
+      document.getElementById("invoiceSelector").addEventListener("change", (e) => {
+        const id = e.target.value;
+        history.replaceState(null, "", `sukses.html?invoice=${encodeURIComponent(id)}`);
+        renderInvoice(id);
+      });
+
+      document.getElementById("copyVoucherBtn").addEventListener("click", () => {
+        if (navigator.clipboard) navigator.clipboard.writeText("BORNEO10");
+        iStoreUI.showToast("Kode voucher BORNEO10 disalin! Berlaku 45 hari di halaman Checkout.", "success");
+      });
+
+      document.getElementById("checkInvoiceImeiBtn").addEventListener("click", () => {
+        iStoreUI.openImeiModal(currentTx ? currentTx.imei_ceir : "");
+      });
+
+      document.getElementById("openReviewBtn").addEventListener("click", () => {
+        if (!currentTx) return;
+        document.getElementById("reviewModalSubtitle").textContent =
+          `Nota #${currentTx.invoice_id} • ${currentTx.primary_product_name}`;
+        document.getElementById("verifiedReviewText").value = currentTx.review_text || "";
+        renderStars(currentTx.rating || 5);
+        if (!reviewModal) {
+          reviewModal = new bootstrap.Modal(document.getElementById("verifiedReviewModal"));
+        }
+        reviewModal.show();
+      });
+
+      document.getElementById("saveVerifiedReviewBtn").addEventListener("click", () => {
+        const text = document.getElementById("verifiedReviewText").value.trim();
+        if (!text) {
+          iStoreUI.showToast("Mohon tulis ulasan pengalaman Anda terlebih dahulu.", "warning");
+          return;
+        }
+        const res = iStoreDB.addVerifiedReview(currentTx.invoice_id, selectedStars, text);
+        if (res.ok) {
+          currentTx = res.transaction;
+          renderReviewStatus(currentTx);
+          reviewModal.hide();
+          iStoreUI.showToast("Ulasan terverifikasi berhasil dipublikasikan ke halaman Katalog Produk!", "success");
+        }
+      });
+    });
+  </script>
+</body>
+</html>

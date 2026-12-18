@@ -1,0 +1,65 @@
+# =========================================================================
+# iStore Borneo — Strict Production .gitignore (GitHub & Cloudflare Pages)
+# =========================================================================
+
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+.next/
+.nuxt/
+.output/
+.wrangler/
+.cache/
+.parcel-cache/
+*.tsbuildinfo
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+*.key
+*.pem
+*.crt
+*.p12
+
+# Non-web documents, reports & archives
+*.docx
+*.doc
+*.pdf
+*.pptx
+*.xlsx
+*.zip
+*.rar
+*.7z
+*.tar.gz
+
+# Report-generation Python scripts & Word-only chart exports
+scripts/generate_bab4_charts.py
+scripts/append_bab4_docx.py
+assets/charts/
+data/bab4_metrics_verified.json
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Unused legacy files from prior prototype (not used in production)
+image/
+gaji.html
+gaji - Copy.html
+script.js
+
+# OS, IDE & temporary files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*.tmp
+*.log
+npm-debug.log*
+yarn-error.log*
