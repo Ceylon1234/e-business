@@ -1,0 +1,22 @@
+# Exclude non-public / non-web files from Cloudflare Pages & Workers Assets upload
+.git/
+.gitignore
+.assetsignore
+wrangler.jsonc
+*.docx
+*.doc
+*.pdf
+*.zip
+*.py
+scripts/
+assets/charts/
+data/bab4_metrics_verified.json
+image/
+gaji.html
+gaji - Copy.html
+script.js
+node_modules/
+.wrangler/
+.env
+.env.*
+.dev.vars
